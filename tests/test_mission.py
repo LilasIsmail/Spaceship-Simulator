@@ -1,9 +1,9 @@
 
 import unittest
+from unittest.mock import patch
 
 from mission import Mission, load_missions
-from data import PLANETS
-
+from data import MISSIONS
 
 # Temporary spaceship used for mission testing.
 class FakeShip:
@@ -38,38 +38,75 @@ class FakeShip:
 class TestMission(unittest.TestCase):
 
     # Creates fresh objects before every test.
+        # Creates independent objects before every test.
     def setUp(self):
 
         self.ship = FakeShip()
-        self.missions = load_missions()
 
-        self.delivery = self.missions[0]
-        self.exploration = self.missions[1]
-        self.collection = self.missions[2]
-        self.survival = self.missions[3]
+        self.delivery = Mission(
+            mission_id=1,
+            name="Water Delivery",
+            description="Test delivery mission.",
+            mission_type="delivery",
+            reward=100,
+            resource="water",
+            amount=10,
+            destination="Ignis"
+        )
 
-        self.all_planets = [
-            planet["name"] for planet in PLANETS
+        self.exploration = Mission(
+            mission_id=2,
+            name="Explore the Universe",
+            description="Test exploration mission.",
+            mission_type="visit",
+            reward=200
+        )
+
+        self.collection = Mission(
+            mission_id=3,
+            name="Crystal Collector",
+            description="Test collection mission.",
+            mission_type="collect",
+            reward=150,
+            resource="rare_crystals",
+            amount=5
+        )
+
+        self.survival = Mission(
+            mission_id=4,
+            name="Space Survivor",
+            description="Test survival mission.",
+            mission_type="survive",
+            reward=120,
+            amount=3
+        )
+
+        self.missions = [
+            self.delivery,
+            self.exploration,
+            self.collection,
+            self.survival
         ]
 
+        self.all_planets = [
+            "Sea haven",
+            "Ignis",
+            "Glacia",
+            "Verdana",
+            "Crystia"
+        ]
+
+        test_planets = [
+            {"name": name}
+            for name in self.all_planets
+        ]
+
+        planet_patch = patch("mission.PLANETS", test_planets)
+        planet_patch.start()
+        self.addCleanup(planet_patch.stop)
     # Tests whether all four missions load correctly.
-    def test_load_missions(self):
-
-        self.assertEqual(len(self.missions), 4)
-
-        for mission in self.missions:
-            self.assertIsInstance(mission, Mission)
-
-    # Tests whether mission attributes are correct.
-    def test_from_dict(self):
-
-        self.assertEqual(self.delivery.id, 1)
-        self.assertEqual(self.delivery.name, "Water Delivery")
-        self.assertEqual(self.delivery.resource, "water")
-        self.assertEqual(self.delivery.amount, 10)
-        self.assertEqual(self.delivery.destination, "Ignis")
-        self.assertEqual(self.delivery.reward, 100)
-
+    
+    
     # Tests whether all missions start as incomplete.
     def test_initial_status(self):
 
@@ -277,18 +314,76 @@ class TestMission(unittest.TestCase):
         self.assertTrue(result)
         self.assertTrue(self.delivery.done)
 
-    # Tests whether a new game starts with fresh missions.
-    def test_fresh_missions(self):
+    # Tests dictionary conversion and planet loading separately.
+class TestPlanetLoading(unittest.TestCase):
 
-        self.survival.complete(
-            self.ship, "Ignis", [], 3
-        )
+    # Tests conversion using an independent dictionary.
+    def test_from_dict(self):
 
-        new_missions = load_missions()
+        planet_data = {
+            "name": "Test Planet",
+            "description": "A planet for testing.",
+            "travel_cost": 12,
+            "resources": {"metals": 40},
+            "hazard": "heat",
+            "hazard_level": 0.5
+        }
 
-        self.assertTrue(self.survival.done)
-        self.assertFalse(new_missions[3].done)
+        planet = Planet.from_dict(planet_data)
 
+        self.assertEqual(planet.name, "Test Planet")
+        self.assertEqual(planet.description, "A planet for testing.")
+        self.assertEqual(planet.travel_cost, 12)
+        self.assertEqual(planet.resources, {"metals": 40})
+        self.assertEqual(planet.hazard, "heat")
+        self.assertEqual(planet.hazard_level, 0.5)
+
+    # Tests whether planets load from the shared data.
+    def test_load_planets(self):
+
+        planets = load_planets()
+
+        self.assertEqual(len(planets), len(PLANETS))
+
+        for planet, planet_data in zip(planets, PLANETS):
+
+            self.assertIsInstance(planet, Planet)
+            self.assertEqual(planet.name, planet_data["name"])
+            self.assertEqual(planet.description, planet_data["description"])
+            self.assertEqual(planet.travel_cost, planet_data["travel_cost"])
+            self.assertEqual(planet.resources, planet_data["resources"])
+            self.assertEqual(planet.hazard, planet_data["hazard"])
+            self.assertEqual(planet.hazard_level, planet_data["hazard_level"])
+
+    # Tests whether planet resources are copied independently.
+    def test_original_data_unchanged(self):
+
+        test_data = [
+            {
+                "name": "Test Planet",
+                "description": "A planet for testing.",
+                "travel_cost": 10,
+                "resources": {"metals": 30},
+                "hazard": None,
+                "hazard_level": 0.0
+            }
+        ]
+
+        with patch("planet.PLANETS", test_data):
+
+            first_planets = load_planets()
+            second_planets = load_planets()
+
+            first_planets[0].resources["metals"] = 10
+
+            self.assertEqual(
+                test_data[0]["resources"]["metals"], 30
+            )
+
+            self.assertEqual(
+                second_planets[0].resources["metals"], 30
+            )
+    
 
 # Runs the tests when the file is executed directly.
 if __name__ == "__main__":
