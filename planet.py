@@ -1,14 +1,16 @@
 
+"""Manage planets, resource mining, and planetary hazards."""
+
 import random
 from data import PLANETS, HAZARDS
 
 
-# Represents a planet in the game.
 class Planet:
+    """Represent a planet in the game."""
 
-    # Initializes the attributes of a planet.
     def __init__(self, name, description, travel_cost,
                  resources, hazard, hazard_level):
+        """Initialize a planet with its attributes and resources."""
 
         self.name = name
         self.description = description
@@ -17,9 +19,9 @@ class Planet:
         self.hazard = hazard
         self.hazard_level = hazard_level
 
-    # Creates a Planet object from a dictionary.
     @classmethod
     def from_dict(cls, planet_data):
+        """Create a planet from a configuration dictionary."""
 
         return cls(
             planet_data["name"],
@@ -30,8 +32,8 @@ class Planet:
             planet_data["hazard_level"]
         )
 
-    # Returns resources that are still available for mining.
     def available_resources(self):
+        """Return resources that are still available for mining."""
 
         available = {}
 
@@ -42,8 +44,8 @@ class Planet:
 
         return available
 
-    # Transfers resources from the planet to the spaceship.
     def mine(self, ship, resource, amount):
+        """Transfer resources to the ship and return True on success."""
 
         energy_cost = 5
 
@@ -77,8 +79,8 @@ class Planet:
 
         return True
 
-    # Randomly determines whether a planetary hazard occurs.
     def hazard_check(self, ship, rng=None):
+        """Check for a planetary hazard and apply its effects."""
 
         if rng is None:
             rng = random
@@ -123,8 +125,8 @@ class Planet:
         return None
 
 
-# Creates Planet objects using the shared planet data.
 def load_planets():
+    """Create planet objects from the shared game data."""
 
     planets = []
 

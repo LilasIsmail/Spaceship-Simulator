@@ -1,23 +1,27 @@
 
+"""Test mission requirements, completion, rewards, and loading."""
+
 import unittest
 from unittest.mock import patch
 
 from mission import Mission, load_missions
 from data import MISSIONS
 
-# Temporary spaceship used for mission testing.
+
 class FakeShip:
+    """Simulate spaceship behaviour for mission testing."""
 
     def __init__(self):
+        """Initialize the temporary spaceship."""
         self.cargo = {}
         self.credits = 50
 
-    # Checks whether enough resources exist in cargo.
     def has_cargo(self, resource, amount):
+        """Check whether sufficient resources exist in cargo."""
         return self.cargo.get(resource, 0) >= amount
 
-    # Removes resources from cargo.
     def remove_cargo(self, resource, amount):
+        """Remove resources from the ship's cargo."""
 
         if amount <= 0 or not self.has_cargo(resource, amount):
             return False
@@ -29,17 +33,16 @@ class FakeShip:
 
         return True
 
-    # Adds credits to the spaceship.
     def earn(self, amount):
+        """Add credits to the spaceship."""
         self.credits += amount
 
 
-# Unit tests for the Mission class.
 class TestMission(unittest.TestCase):
+    """Test mission behaviour using independent objects."""
 
-    # Creates fresh objects before every test.
-        # Creates independent objects before every test.
     def setUp(self):
+        """Create independent objects before each test."""
 
         self.ship = FakeShip()
 
@@ -104,17 +107,15 @@ class TestMission(unittest.TestCase):
         planet_patch = patch("mission.PLANETS", test_planets)
         planet_patch.start()
         self.addCleanup(planet_patch.stop)
-    # Tests whether all four missions load correctly.
-    
-    
-    # Tests whether all missions start as incomplete.
+
     def test_initial_status(self):
+        """Verify that all missions start as incomplete."""
 
         for mission in self.missions:
             self.assertFalse(mission.done)
 
-    # Tests successful resource delivery.
     def test_successful_delivery(self):
+        """Verify successful resource delivery and rewards."""
 
         self.ship.cargo["water"] = 15
 
@@ -127,8 +128,8 @@ class TestMission(unittest.TestCase):
         self.assertEqual(self.ship.cargo["water"], 5)
         self.assertEqual(self.ship.credits, 150)
 
-    # Tests delivery at the wrong planet.
     def test_wrong_destination(self):
+        """Reject delivery at an incorrect destination."""
 
         self.ship.cargo["water"] = 15
 
@@ -141,8 +142,8 @@ class TestMission(unittest.TestCase):
         self.assertEqual(self.ship.cargo["water"], 15)
         self.assertEqual(self.ship.credits, 50)
 
-    # Tests delivery with insufficient resources.
     def test_insufficient_delivery_resources(self):
+        """Reject delivery when resources are insufficient."""
 
         self.ship.cargo["water"] = 5
 
@@ -155,8 +156,8 @@ class TestMission(unittest.TestCase):
         self.assertEqual(self.ship.cargo["water"], 5)
         self.assertEqual(self.ship.credits, 50)
 
-    # Tests delivery with the exact required amount.
     def test_exact_delivery_amount(self):
+        """Verify delivery with the exact required quantity."""
 
         self.ship.cargo["water"] = 10
 
@@ -169,8 +170,8 @@ class TestMission(unittest.TestCase):
         self.assertNotIn("water", self.ship.cargo)
         self.assertEqual(self.ship.credits, 150)
 
-    # Tests whether duplicate rewards are prevented.
     def test_duplicate_reward(self):
+        """Verify that a mission cannot be rewarded twice."""
 
         self.ship.cargo["water"] = 20
 
@@ -187,8 +188,8 @@ class TestMission(unittest.TestCase):
         self.assertEqual(self.ship.credits, 150)
         self.assertEqual(self.ship.cargo["water"], 10)
 
-    # Tests exploration when not all planets are visited.
     def test_incomplete_exploration(self):
+        """Reject exploration when planets remain unvisited."""
 
         visited = ["Sea haven", "Ignis"]
 
@@ -200,8 +201,8 @@ class TestMission(unittest.TestCase):
         self.assertFalse(self.exploration.done)
         self.assertEqual(self.ship.credits, 50)
 
-    # Tests successful exploration.
     def test_successful_exploration(self):
+        """Verify completion after visiting every planet."""
 
         result = self.exploration.complete(
             self.ship, "Crystia", self.all_planets, 0
@@ -211,8 +212,8 @@ class TestMission(unittest.TestCase):
         self.assertTrue(self.exploration.done)
         self.assertEqual(self.ship.credits, 250)
 
-    # Tests whether duplicate visits count incorrectly.
     def test_duplicate_planet_visits(self):
+        """Verify that repeated visits cannot replace unique visits."""
 
         visited = ["Ignis"] * 5
 
@@ -222,8 +223,8 @@ class TestMission(unittest.TestCase):
 
         self.assertFalse(result)
 
-    # Tests successful resource collection.
     def test_successful_collection(self):
+        """Verify successful collection without consuming cargo."""
 
         self.ship.cargo["rare_crystals"] = 5
 
@@ -240,8 +241,8 @@ class TestMission(unittest.TestCase):
             self.ship.cargo["rare_crystals"], 5
         )
 
-    # Tests collection with insufficient resources.
     def test_insufficient_collection_resources(self):
+        """Reject collection when resources are insufficient."""
 
         self.ship.cargo["rare_crystals"] = 4
 
@@ -253,8 +254,8 @@ class TestMission(unittest.TestCase):
         self.assertFalse(self.collection.done)
         self.assertEqual(self.ship.credits, 50)
 
-    # Tests survival with insufficient events.
     def test_incomplete_survival(self):
+        """Reject survival missions with insufficient events."""
 
         result = self.survival.complete(
             self.ship, "Ignis", [], 2
@@ -264,8 +265,8 @@ class TestMission(unittest.TestCase):
         self.assertFalse(self.survival.done)
         self.assertEqual(self.ship.credits, 50)
 
-    # Tests successful survival mission.
     def test_successful_survival(self):
+        """Verify completion after surviving enough events."""
 
         result = self.survival.complete(
             self.ship, "Ignis", [], 3
@@ -275,8 +276,8 @@ class TestMission(unittest.TestCase):
         self.assertTrue(self.survival.done)
         self.assertEqual(self.ship.credits, 170)
 
-    # Tests survival beyond the required number of events.
     def test_extra_events(self):
+        """Accept event counts above the required amount."""
 
         result = self.survival.is_complete(
             self.ship, "Ignis", [], 5
@@ -284,8 +285,8 @@ class TestMission(unittest.TestCase):
 
         self.assertTrue(result)
 
-    # Tests whether checking requirements changes game state.
     def test_check_does_not_award_reward(self):
+        """Verify that checking requirements does not change state."""
 
         self.ship.cargo["water"] = 15
 
@@ -298,8 +299,8 @@ class TestMission(unittest.TestCase):
         self.assertEqual(self.ship.credits, 50)
         self.assertEqual(self.ship.cargo["water"], 15)
 
-    # Tests whether completed missions remain completed.
     def test_mission_remains_complete(self):
+        """Verify that completed missions remain completed."""
 
         self.ship.cargo["water"] = 10
 
@@ -314,77 +315,94 @@ class TestMission(unittest.TestCase):
         self.assertTrue(result)
         self.assertTrue(self.delivery.done)
 
-    # Tests dictionary conversion and planet loading separately.
-class TestPlanetLoading(unittest.TestCase):
 
-    # Tests conversion using an independent dictionary.
+class TestMissionLoading(unittest.TestCase):
+    """Test mission conversion and loading separately."""
+
     def test_from_dict(self):
+        """Verify conversion using an independent dictionary."""
 
-        planet_data = {
-            "name": "Test Planet",
-            "description": "A planet for testing.",
-            "travel_cost": 12,
-            "resources": {"metals": 40},
-            "hazard": "heat",
-            "hazard_level": 0.5
+        mission_data = {
+            "id": 10,
+            "name": "Test Delivery",
+            "description": "Deliver test resources.",
+            "type": "delivery",
+            "resource": "water",
+            "amount": 7,
+            "destination": "Test Planet",
+            "reward": 80
         }
 
-        planet = Planet.from_dict(planet_data)
+        mission = Mission.from_dict(mission_data)
 
-        self.assertEqual(planet.name, "Test Planet")
-        self.assertEqual(planet.description, "A planet for testing.")
-        self.assertEqual(planet.travel_cost, 12)
-        self.assertEqual(planet.resources, {"metals": 40})
-        self.assertEqual(planet.hazard, "heat")
-        self.assertEqual(planet.hazard_level, 0.5)
+        self.assertEqual(mission.id, 10)
+        self.assertEqual(mission.name, "Test Delivery")
+        self.assertEqual(mission.resource, "water")
+        self.assertEqual(mission.amount, 7)
+        self.assertEqual(mission.destination, "Test Planet")
+        self.assertEqual(mission.reward, 80)
+        self.assertEqual(mission.mission_type, "delivery")
+        self.assertEqual(
+            mission.description, "Deliver test resources."
+        )
+        self.assertFalse(mission.done)
 
-    # Tests whether planets load from the shared data.
-    def test_load_planets(self):
+    def test_load_missions(self):
+        """Verify that loaded missions match the shared data."""
 
-        planets = load_planets()
+        missions = load_missions()
 
-        self.assertEqual(len(planets), len(PLANETS))
+        self.assertEqual(len(missions), len(MISSIONS))
 
-        for planet, planet_data in zip(planets, PLANETS):
+        for mission, mission_data in zip(missions, MISSIONS):
 
-            self.assertIsInstance(planet, Planet)
-            self.assertEqual(planet.name, planet_data["name"])
-            self.assertEqual(planet.description, planet_data["description"])
-            self.assertEqual(planet.travel_cost, planet_data["travel_cost"])
-            self.assertEqual(planet.resources, planet_data["resources"])
-            self.assertEqual(planet.hazard, planet_data["hazard"])
-            self.assertEqual(planet.hazard_level, planet_data["hazard_level"])
+            self.assertIsInstance(mission, Mission)
+            self.assertEqual(mission.id, mission_data["id"])
+            self.assertEqual(mission.name, mission_data["name"])
+            self.assertEqual(mission.reward, mission_data["reward"])
+            self.assertEqual(mission.mission_type, mission_data["type"])
+            self.assertEqual(
+                mission.description, mission_data["description"]
+            )
+            self.assertEqual(
+                mission.resource, mission_data.get("resource")
+            )
+            self.assertEqual(
+                mission.amount, mission_data.get("amount", 0)
+            )
+            self.assertEqual(
+                mission.destination, mission_data.get("destination")
+            )
+            self.assertFalse(mission.done)
 
-    # Tests whether planet resources are copied independently.
-    def test_original_data_unchanged(self):
+    def test_fresh_missions(self):
+        """Verify that each load creates independent mission objects."""
 
         test_data = [
             {
-                "name": "Test Planet",
-                "description": "A planet for testing.",
-                "travel_cost": 10,
-                "resources": {"metals": 30},
-                "hazard": None,
-                "hazard_level": 0.0
+                "id": 1,
+                "name": "Test Mission",
+                "description": "Survive an event.",
+                "type": "survive",
+                "amount": 1,
+                "reward": 50
             }
         ]
 
-        with patch("planet.PLANETS", test_data):
+        with patch("mission.MISSIONS", test_data):
 
-            first_planets = load_planets()
-            second_planets = load_planets()
+            first_missions = load_missions()
+            second_missions = load_missions()
 
-            first_planets[0].resources["metals"] = 10
+            first_missions[0].done = True
 
-            self.assertEqual(
-                test_data[0]["resources"]["metals"], 30
+            self.assertIsNot(
+                first_missions[0], second_missions[0]
             )
 
-            self.assertEqual(
-                second_planets[0].resources["metals"], 30
-            )
-    
+            self.assertFalse(second_missions[0].done)
 
-# Runs the tests when the file is executed directly.
+
+# Run the tests when the file is executed directly.
 if __name__ == "__main__":
     unittest.main()

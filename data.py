@@ -1,5 +1,5 @@
 
-# Stores the shared data used throughout the game.
+"""Define and validate shared game configuration data."""
 
 
 # All resources that can be collected.
@@ -127,8 +127,8 @@ MISSIONS = [
 ]
 
 
-# Checks that the shared game data is valid.
 def validate_data():
+    """Return True if the shared game configuration passes validation."""
 
     planet_names = []
 

@@ -1,14 +1,16 @@
 
+"""Manage mission requirements, completion, and rewards."""
+
 from data import MISSIONS, PLANETS
 
 
-# Represents a mission in the game.
 class Mission:
+    """Represent a mission in the game."""
 
-    # Initializes the attributes of a mission.
     def __init__(self, mission_id, name, description,
                  mission_type, reward, resource=None,
                  amount=0, destination=None):
+        """Initialize a mission with its requirements and reward."""
 
         self.id = mission_id
         self.name = name
@@ -20,9 +22,9 @@ class Mission:
         self.destination = destination
         self.done = False
 
-    # Creates a Mission object from a dictionary.
     @classmethod
     def from_dict(cls, mission_data):
+        """Create a mission from a configuration dictionary."""
 
         return cls(
             mission_data["id"],
@@ -35,9 +37,9 @@ class Mission:
             mission_data.get("destination")
         )
 
-    # Checks whether the mission requirements are satisfied.
     def is_complete(self, ship, current_planet,
                     visited_planets, events_survived):
+        """Check whether the mission requirements are satisfied."""
 
         # Completed missions remain completed.
         if self.done:
@@ -75,9 +77,9 @@ class Mission:
 
         return False
 
-    # Completes a mission and rewards the player.
     def complete(self, ship, current_planet,
                  visited_planets, events_survived):
+        """Complete an eligible mission and award its reward."""
 
         # Prevent the same mission from being rewarded twice.
         if self.done:
@@ -108,8 +110,8 @@ class Mission:
         )
 
 
-# Creates Mission objects using the shared mission data.
 def load_missions():
+    """Create mission objects from the shared game data."""
 
     missions = []
 
