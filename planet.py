@@ -2,7 +2,7 @@
 """Manage planets, resource mining, and planetary hazards."""
 
 import random
-from data import PLANETS, HAZARDS
+from data import PLANETS, HAZARDS, MINING_ENERGY_COST
 
 
 class Planet:
@@ -47,7 +47,7 @@ class Planet:
     def mine(self, ship, resource, amount):
         """Transfer resources to the ship and return True on success."""
 
-        energy_cost = 5
+        energy_cost = MINING_ENERGY_COST
 
         # Check whether the requested amount is valid.
         if type(amount) is not int or amount <= 0:

@@ -98,6 +98,10 @@ class TestPlanet(unittest.TestCase):
         hazard_patch.start()
         self.addCleanup(hazard_patch.stop)
 
+        energy_patch = patch("planet.MINING_ENERGY_COST", 5)
+        energy_patch.start()
+        self.addCleanup(energy_patch.stop)
+
     def test_successful_mining(self):
         """Verify successful mining and resource transfer."""
 

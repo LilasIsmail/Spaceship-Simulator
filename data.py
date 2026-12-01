@@ -2,6 +2,10 @@
 """Define and validate shared game configuration data."""
 
 
+# Gameplay settings.
+MINING_ENERGY_COST = 5
+
+
 # All resources that can be collected.
 RESOURCES = [
     "metals",
