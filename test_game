@@ -1,0 +1,91 @@
+# tests/test_game.py - checks for the Game class (no window or menus needed).
+# Uses names from the game itself, not fixed data values, so rebalancing data.py does not break it.
+# Run all tests from the project folder: python -m unittest discover tests
+
+import unittest
+
+from game import Game
+
+
+class TestGame(unittest.TestCase):
+    # Game actions, missions and win/lose checks
+
+    # A fresh seeded game, its home planet and the first other planet, before each test
+    def setUp(self):
+        self.game = Game(seed=42)
+        self.home = self.game.home
+        self.other = self.game.planets[1]
+
+    # The game starts docked at home with starting credits
+    def test_start(self):
+        status = self.game.status()
+        self.assertEqual(status["location"], self.home.name)
+        self.assertEqual(status["turn"], 0)
+        self.assertGreater(status["credits"], 0)
+        self.assertTrue(self.game.at_station())
+
+    # Travel moves the ship, counts a turn and spends fuel (name lookup ignores case)
+    def test_travel(self):
+        messages = self.game.travel(self.other.name.upper())
+        self.assertIs(self.game.ship.location, self.other)
+        self.assertEqual(self.game.turn, 1)
+        self.assertEqual(self.game.ship.fuel, self.game.ship.max_fuel - self.other.travel_cost)
+        self.assertTrue(messages[0].startswith(f"You arrive at {self.other.name}"))
+
+    # Bad travel requests return a message and change nothing
+    def test_travel_refused(self):
+        self.assertIn("no planet", self.game.travel("Pluto")[0])
+        self.assertIn("already on", self.game.travel(self.home.name)[0])
+        self.game.ship.lose_fuel(self.game.ship.fuel)
+        self.assertIn("Not enough fuel", self.game.travel(self.other.name)[0])
+        self.assertEqual(self.game.turn, 0)
+
+    # Mining moves a resource into the cargo; a refused mine changes nothing
+    def test_mine(self):
+        self.game.travel(self.other.name)
+        resource, stock = next(iter(self.other.available_resources().items()))
+        self.game.mine(resource, 1)
+        self.assertTrue(self.game.ship.has_cargo(resource, 1))
+        self.assertIn("Could not mine", self.game.mine(resource, stock + 1)[0])
+
+    # The destinations list never includes the current planet
+    def test_destinations(self):
+        names = [d["planet"].name for d in self.game.destinations()]
+        self.assertNotIn(self.home.name, names)
+        self.assertEqual(len(names), len(self.game.planets) - 1)
+
+    # Station services work only at home and are paid for in credits
+    def test_station(self):
+        self.game.ship.damage(10)
+        credits = self.game.ship.credits
+        self.game.use_station("repair")
+        self.assertEqual(self.game.ship.hull, self.game.ship.max_hull)
+        self.assertLess(self.game.ship.credits, credits)
+        self.game.travel(self.other.name)
+        self.assertIn("no station", self.game.use_station("refuel")[0])
+
+    # Visiting every planet completes the "visit" mission
+    def test_visit_mission(self):
+        for planet in self.game.planets[1:]:
+            self.game.ship.refuel(self.game.ship.max_fuel)   # keep enough fuel for the tour
+            self.game.travel(planet.name)
+        visit = next(m for m in self.game.missions if m.mission_type == "visit")
+        self.assertTrue(visit.done)
+
+    # A destroyed ship loses; finishing every mission wins
+    def test_game_over(self):
+        self.assertIsNone(self.game.check_game_over())
+        for mission in self.game.missions:
+            mission.done = True
+        self.assertEqual(self.game.check_game_over(), "win")
+        self.game.ship.damage(self.game.ship.max_hull)
+        self.assertEqual(self.game.check_game_over(), "lose")
+
+    # A game with no missions is never won automatically
+    def test_no_missions_no_win(self):
+        self.game.missions = []
+        self.assertIsNone(self.game.check_game_over())
+
+
+if __name__ == "__main__":
+    unittest.main()
