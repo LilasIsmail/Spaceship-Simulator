@@ -37,7 +37,7 @@ class Mission:
             mission_data.get("destination")
         )
 
-    def is_complete(self, ship, current_planet,
+    def requirements_met(self, ship, current_planet,
                     visited_planets, events_survived):
         """Check whether the mission requirements are satisfied."""
 
@@ -86,7 +86,7 @@ class Mission:
             return None
 
         # Check whether all requirements are satisfied.
-        if not self.is_complete(
+        if not self.requirements_met(
             ship, current_planet,
             visited_planets, events_survived
         ):

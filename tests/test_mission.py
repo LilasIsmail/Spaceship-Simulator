@@ -217,7 +217,7 @@ class TestMission(unittest.TestCase):
 
         visited = ["Ignis"] * 5
 
-        result = self.exploration.is_complete(
+        result = self.exploration.requirements_met(
             self.ship, "Ignis", visited, 0
         )
 
@@ -279,7 +279,7 @@ class TestMission(unittest.TestCase):
     def test_extra_events(self):
         """Accept event counts above the required amount."""
 
-        result = self.survival.is_complete(
+        result = self.survival.requirements_met(
             self.ship, "Ignis", [], 5
         )
 
@@ -290,7 +290,7 @@ class TestMission(unittest.TestCase):
 
         self.ship.cargo["water"] = 15
 
-        result = self.delivery.is_complete(
+        result = self.delivery.requirements_met(
             self.ship, "Ignis", [], 0
         )
 
@@ -308,7 +308,7 @@ class TestMission(unittest.TestCase):
             self.ship, "Ignis", [], 0
         )
 
-        result = self.delivery.is_complete(
+        result = self.delivery.requirements_met(
             self.ship, "Glacia", [], 0
         )
 
