@@ -1,18 +1,19 @@
-# gui.py - the game's window version, built with Tkinter (part of Python, nothing to install).
-# Like the console version, this file only shows things and reacts to clicks.
-# All game rules live in Game (game.py): each button calls one Game method,
-# and the Game returns a list of messages for the window to show.
-#
-# Game methods used here:
-#   game.status()               ship stats plus turn and location
-#   game.destinations()         planets to fly to, with cost and affordable
-#   game.travel(planet_name)    list of messages
-#   game.explore()              list of messages
-#   game.mine(resource, amount) list of messages
-#   game.at_station()           True at the home station
-#   game.use_station(service)   "refuel" or "repair"; list of messages
-#   game.missions, game.progress()
-#   game.check_game_over()      "win", "lose" or None
+"""The game's window version, built with Tkinter (part of Python, nothing to install).
+Like the console version, this file only shows things and reacts to clicks.
+All game rules live in Game (game.py): each button calls one Game method,
+and the Game returns a list of messages for the window to show.
+
+Game methods used here:
+  game.status()               ship stats plus turn and location
+  game.destinations()         planets to fly to, with cost and affordable
+  game.travel(planet_name)    list of messages
+  game.explore()              list of messages
+  game.mine(resource, amount) list of messages
+  game.at_station()           True at the home station
+  game.use_station(service)   "refuel" or "repair"; list of messages
+  game.missions, game.progress()
+  game.check_game_over()      "win", "lose" or None
+"""
 
 import random
 import tkinter as tk
@@ -47,10 +48,10 @@ BAD_WORDS = ("damage", "lose", "lost", "leak", "not enough", "game over",
 
 
 class GameWindow:
-    # The main window: status at the top, buttons in the middle, message log at the bottom
+    """The main window: status at the top, buttons in the middle, message log at the bottom."""
 
-    # Build the three parts of the window and show the starting state
     def __init__(self, root, game):
+        """Build the three parts of the window and show the starting state."""
         self.root = root
         self.game = game
 
@@ -70,8 +71,8 @@ class GameWindow:
 
     # ---------------- Look and feel ----------------
 
-    # Use the "clam" theme, which allows coloured bars, and make one bar style per stat
     def _setup_style(self):
+        """Use the "clam" theme, which allows coloured bars, and make one bar style per stat."""
         style = ttk.Style(self.root)
         style.theme_use("clam")
 
@@ -86,14 +87,14 @@ class GameWindow:
 
     # ---------------- Part 0: the space map ----------------
 
-    # Draw the stars and one planet per game planet; planets can be clicked to travel
     def _build_map(self):
+        """Draw the stars and one planet per game planet; planets can be clicked to travel."""
         self.map = tk.Canvas(self.root, height=190, bg=SPACE, highlightthickness=0)
         self.map.pack(fill="x", padx=10, pady=(10, 0))
         self.map.bind("<Configure>", lambda event: self.draw_map())
 
-    # Redraw the whole map (called when the window is resized and after every action)
     def draw_map(self):
+        """Redraw the whole map (called when the window is resized and after every action)."""
         canvas = self.map
         canvas.delete("all")
         width = max(canvas.winfo_width(), 600)
@@ -148,8 +149,8 @@ class GameWindow:
             canvas.tag_bind(tag, "<Enter>", lambda event: canvas.config(cursor="hand2"))
             canvas.tag_bind(tag, "<Leave>", lambda event: canvas.config(cursor=""))
 
-    # Fly to a planet clicked on the map (unless the game is over or the ship is there)
     def fly_to(self, planet):
+        """Fly to a planet clicked on the map (unless the game is over or the ship is there)."""
         if self.game.check_game_over() is not None:
             return
         if planet is self.game.ship.location:
@@ -159,8 +160,8 @@ class GameWindow:
 
     # ---------------- Part 1: the status panel ----------------
 
-    # Create the labels and bars that show the ship's stats
     def _build_status(self):
+        """Create the labels and bars that show the ship's stats."""
         frame = ttk.LabelFrame(self.root, text="Ship status", padding=10)
         frame.pack(fill="x", padx=10, pady=(10, 5))
 
@@ -193,8 +194,8 @@ class GameWindow:
         # Let the bar column stretch when the window gets wider
         frame.columnconfigure(1, weight=1)
 
-    # Read the game's status and update every label, bar and button
     def refresh(self):
+        """Read the game's status, update every label and bar, and redraw the map."""
         s = self.game.status()
 
         self.title_label.config(text=f"{s['name']}  ·  {s['location']}  ·  Turn {s['turn']}")
@@ -213,8 +214,8 @@ class GameWindow:
 
     # ---------------- Part 2: the action buttons ----------------
 
-    # Create one button per action
     def _build_buttons(self):
+        """Create one button per action."""
         frame = ttk.Frame(self.root, padding=(10, 5))
         frame.pack(fill="x")
 
@@ -234,16 +235,16 @@ class GameWindow:
             frame.columnconfigure(column, weight=1)
             self.buttons[text] = button
 
-    # Run one Game action, then show its messages, update the screen and check for the end
     def run_action(self, action, *args):
+        """Run one Game action, then show its messages, update the screen and check for the end."""
         self.log(action(*args))
         self.refresh()
         self.check_game_over()
 
     # ---------------- Part 3: the message log ----------------
 
-    # Create the scrolling box where game messages appear
     def _build_log(self):
+        """Create the scrolling box where game messages appear."""
         frame = ttk.LabelFrame(self.root, text="Log", padding=5)
         frame.pack(fill="both", expand=True, padx=10, pady=(5, 10))
 
@@ -261,8 +262,8 @@ class GameWindow:
         self.log_box.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
 
-    # Add a list of messages to the bottom of the log
     def log(self, messages):
+        """Add a list of messages to the bottom of the log."""
         # The box is read-only, so unlock it briefly to add the lines
         self.log_box.config(state="normal")
         for message in messages:
@@ -271,8 +272,8 @@ class GameWindow:
         self.log_box.config(state="disabled")
         self.log_box.see("end")
 
-    # Pick a colour tag for a message from the words in it
     def message_color(self, message):
+        """Pick a colour tag for a message from the words in it."""
         text = message.lower()
         if any(word in text for word in GOOD_WORDS):
             return "good"
@@ -282,8 +283,8 @@ class GameWindow:
 
     # ---------------- Pop-up list for choosing one option ----------------
 
-    # Show a small window with a list; on_choose(index) runs when the player picks one
     def choose_from_list(self, title, prompt, labels, on_choose):
+        """Show a small window with a list; on_choose(index) runs when the player picks one."""
         picker = tk.Toplevel(self.root)
         picker.title(title)
         picker.transient(self.root)   # keep it on top of the main window
@@ -297,8 +298,8 @@ class GameWindow:
             listbox.insert("end", label)
         listbox.selection_set(0)
 
-        # Close the picker and pass the chosen index on
         def choose():
+            """Close the picker and pass the chosen index on."""
             chosen = listbox.curselection()
             if chosen:
                 picker.destroy()
@@ -314,8 +315,8 @@ class GameWindow:
 
     # ---------------- Actions that need a choice ----------------
 
-    # Travel: pick a destination; trips the ship cannot afford are marked
     def on_travel(self):
+        """Travel: pick a destination; trips the ship cannot afford are marked."""
         options = self.game.destinations()
         labels = []
         for option in options:
@@ -326,8 +327,8 @@ class GameWindow:
             "Travel", "Where do you want to go?", labels,
             lambda i: self.run_action(self.game.travel, options[i]["planet"].name))
 
-    # Mine: pick a resource, then an amount that fits the stock and the cargo hold
     def on_mine(self):
+        """Mine: pick a resource, then an amount that fits the stock and the cargo hold."""
         resources = list(self.game.ship.location.available_resources().items())
         if not resources:
             self.log(["There is nothing to mine here."])
@@ -335,8 +336,8 @@ class GameWindow:
 
         labels = [f"{item}  ({stock} left)" for item, stock in resources]
 
-        # Second step: ask how much once a resource is chosen
         def ask_amount(index):
+            """Second step: ask how much once a resource is chosen."""
             item, stock = resources[index]
             most = min(stock, self.game.ship.cargo_space_left())
             if most == 0:
@@ -350,8 +351,8 @@ class GameWindow:
 
         self.choose_from_list("Mine", "What do you want to mine?", labels, ask_amount)
 
-    # Station: refuel or repair; away from home, explain where the station is
     def on_station(self):
+        """Station: refuel or repair; away from home, explain where the station is."""
         if not self.game.at_station():
             self.log([f"There is no station here. Travel back to {self.game.home.name} "
                       "to refuel or repair."])
@@ -365,13 +366,13 @@ class GameWindow:
 
     # ---------------- Information buttons ----------------
 
-    # List every mission with a tick for the finished ones
     def on_missions(self):
+        """List every mission with a tick for the finished ones."""
         self.log([f"[{'x' if m.done else ' '}] {m.name}: {m.description} ({m.reward} credits)"
                   for m in self.game.missions])
 
-    # Summarise exploration progress
     def on_progress(self):
+        """Summarise exploration progress."""
         p = self.game.progress()
         self.log([f"Planets visited: {p['planets_visited']}/{p['planets_total']}",
                   f"Missions done: {p['missions_done']}/{p['missions_total']}",
@@ -379,8 +380,8 @@ class GameWindow:
 
     # ---------------- Game over ----------------
 
-    # End the game with a pop-up if the player has won or lost
     def check_game_over(self):
+        """End the game with a pop-up if the player has won or lost."""
         result = self.game.check_game_over()
         if result is None:
             return
@@ -398,8 +399,8 @@ class GameWindow:
         self.on_progress()
 
 
-# Open the window for a new game and run until it is closed
 def run_gui(seed=None):
+    """Open the window for a new game and run until it is closed."""
     root = tk.Tk()
     GameWindow(root, Game(seed=seed))
     root.mainloop()

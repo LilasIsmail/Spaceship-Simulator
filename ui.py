@@ -1,13 +1,15 @@
-# Everything the player sees and types goes through this file.
-# It is the only file that calls print() and input().
-# Other files return values and messages, and the game passes them here to show.
+"""Text screens for the console version of the game.
 
+Everything the player sees and types in the terminal goes through this module;
+it is the only console module that calls print() and input(). Other modules
+return values and messages, and the front end passes them here to show.
+"""
 
 LINE = "=" * 50
 
 
-# Shows the game's title screen.
 def show_title():
+    """Show the game's title screen."""
     print(LINE)
     print("        SPACE EXPLORATION SIMULATOR")
     print(LINE)
@@ -16,41 +18,44 @@ def show_title():
     print()
 
 
-# Keeps asking until the player types a whole number between low and high.
-# This is the only way the game reads numbers, so bad input can never crash it.
 def ask_number(prompt, low, high):
+    """Ask until the player types a whole number from low to high, and return it.
+
+    Bad input (letters, empty answers, decimals, numbers out of range) is
+    rejected with a message instead of crashing the game.
+    """
+    if low > high:
+        raise ValueError(f"No valid choice: low ({low}) is greater than high ({high})")
 
     while True:
         answer = input(f"{prompt} ({low}-{high}): ").strip()
 
-        # Reject anything that is not a whole number, such as "abc" or "".
-        if not answer.isdigit():
+        # int() is the real test: it rejects text that only looks like a number
+        try:
+            number = int(answer)
+        except ValueError:
             print(f"Please type a number from {low} to {high}.")
             continue
 
-        number = int(answer)
+        if low <= number <= high:
+            return number
 
-        # Reject numbers outside the allowed range.
-        if number < low or number > high:
-            print(f"Please type a number from {low} to {high}.")
-            continue
-
-        return number
+        print(f"Please type a number from {low} to {high}.")
 
 
-# Builds a text bar such as [######----] for a stat.
 def _bar(value, maximum, width=10):
-
+    """Return a text bar such as [######----] showing value out of maximum."""
     if maximum <= 0:
         return "[" + "-" * width + "]"
 
+    # Keep the filled part between 0 and width, even if value is out of range
     filled = round(width * value / maximum)
+    filled = max(0, min(width, filled))
     return "[" + "#" * filled + "-" * (width - filled) + "]"
 
 
-# Shows the ship's stats and where it is.
 def show_status(ship, planet_name):
-
+    """Show the ship's stats and where it is."""
     stats = ship.status()
 
     print(LINE)
@@ -63,7 +68,7 @@ def show_status(ship, planet_name):
           f"{stats['hull']}/{stats['max_hull']}")
     print(f"Credits: {stats['credits']}")
 
-    # List the cargo, or say it is empty.
+    # List the cargo, or say it is empty
     if stats["cargo"]:
         items = ", ".join(f"{name} x{qty}" for name, qty in stats["cargo"].items())
     else:
@@ -73,8 +78,14 @@ def show_status(ship, planet_name):
     print(LINE)
 
 
-# Shows a numbered menu and returns the number the player picks (starting at 1).
 def show_menu(options):
+    """Show a numbered menu and return the number picked (starting at 1).
+
+    Returns None without asking if there are no options to choose from.
+    """
+    if not options:
+        print("There is nothing to choose from.")
+        return None
 
     print("What do you want to do?")
 
@@ -84,12 +95,17 @@ def show_menu(options):
     return ask_number("Choose", 1, len(options))
 
 
-# Lists the planets the ship can fly to, with their fuel cost.
-# Returns the chosen planet, or None if the player cancels.
 def choose_planet(planets, current_planet_name):
+    """List the planets the ship can fly to and return the chosen one.
 
-    # The ship cannot travel to the planet it is already on.
+    Returns None if the player chooses to stay, or if there is nowhere to go.
+    """
+    # The ship cannot travel to the planet it is already on
     destinations = [p for p in planets if p.name != current_planet_name]
+
+    if not destinations:
+        print("There are no other planets to travel to.")
+        return None
 
     print("Where do you want to go?")
     print("  0. Stay here")
@@ -106,21 +122,19 @@ def choose_planet(planets, current_planet_name):
     return destinations[choice - 1]
 
 
-# Shows a message from the game, skipping empty ones (None means nothing happened).
 def show_message(message):
-
+    """Show a message from the game; empty messages and None are skipped."""
     if message:
         print(f">> {message}")
 
 
-# Waits until the player presses Enter, so they can read what just happened.
 def pause():
+    """Wait until the player presses Enter, so they can read what just happened."""
     input("Press Enter to continue...")
 
 
-# Shows the final screen when the game ends.
 def show_ending(won, ship):
-
+    """Show the final screen for a win or a loss."""
     print(LINE)
 
     if won:
@@ -130,36 +144,3 @@ def show_ending(won, ship):
 
     print(f"Final credits: {ship.credits}")
     print(LINE)
-
-
-# Lets you try the screens on their own with: python ui.py
-if __name__ == "__main__":
-
-    from ship import Spaceship
-
-    # A stand-in planet, so this demo works without planet.py.
-    class FakePlanet:
-        def __init__(self, name, travel_cost, description):
-            self.name = name
-            self.travel_cost = travel_cost
-            self.description = description
-
-    planets = [
-        FakePlanet("Sea haven", 5, "A safe home station."),
-        FakePlanet("Ignis", 15, "A volcanic planet."),
-        FakePlanet("Glacia", 15, "An icy moon."),
-    ]
-
-    # Start at Sea haven, fly to Ignis, and pick up some water.
-    ship = Spaceship("Nova")
-    ship.dock(planets[0])
-    ship.travel(planets[1])
-    ship.add_cargo("water", 5)
-
-    show_title()
-    show_status(ship, ship.location.name)
-    choice = show_menu(["Travel", "Explore", "Mine", "Quit"])
-    show_message(f"You picked option {choice}.")
-    planet = choose_planet(planets, ship.location.name)
-    show_message(f"Destination: {planet.name}" if planet else "You stayed put.")
-    show_ending(True, ship)
