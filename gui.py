@@ -14,10 +14,36 @@
 #   game.missions, game.progress()
 #   game.check_game_over()      "win", "lose" or None
 
+import random
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 from game import Game
+
+# ---------------- Colours ----------------
+
+SPACE = "#0b1026"        # background of the map and the log
+STAR = "#cfd8ff"
+TEXT = "#e8ecff"
+
+# Main colour and a lighter shine for each planet; unknown planets get grey
+PLANET_COLORS = {
+    "Sea haven": ("#2a9d8f", "#7fd6cb"),
+    "Ignis": ("#e63946", "#ff9f80"),
+    "Glacia": ("#8ecae6", "#f1faff"),
+    "Verdana": ("#52b04f", "#a7e59a"),
+    "Crystia": ("#9b5de5", "#d7b8ff"),
+}
+DEFAULT_PLANET_COLOR = ("#8d99ae", "#d9dee7")
+
+# Colour of each stat bar
+BAR_COLORS = {"fuel": "#f4a261", "energy": "#ffd166", "hull": "#06d6a0"}
+
+# Words that colour a log message green (good news) or red (bad news)
+GOOD_WORDS = ("mission completed", "you win", "pays you", "bought", "repaired",
+              "you mine", "find:", "salvage")
+BAD_WORDS = ("damage", "lose", "lost", "leak", "not enough", "game over",
+             "hazard", "could not", "no station", "nothing")
 
 
 class GameWindow:
@@ -29,15 +55,107 @@ class GameWindow:
         self.game = game
 
         root.title("Space Exploration Simulator")
-        root.minsize(560, 480)
+        root.minsize(640, 640)
 
+        self._setup_style()
+        self._build_map()
         self._build_status()
         self._build_buttons()
         self._build_log()
 
         self.refresh()
         self.log([f"Welcome aboard the {game.ship.name}! "
-                  "Complete every mission without losing your ship."])
+                  "Complete every mission without losing your ship.",
+                  "Tip: click a planet on the map to fly there."])
+
+    # ---------------- Look and feel ----------------
+
+    # Use the "clam" theme, which allows coloured bars, and make one bar style per stat
+    def _setup_style(self):
+        style = ttk.Style(self.root)
+        style.theme_use("clam")
+
+        # Match the window background to the panels, and indent the panel titles
+        self.root.configure(bg=style.lookup("TFrame", "background"))
+        style.configure("TLabelframe", labelmargins=(10, 2, 10, 2))
+        style.configure("TLabelframe.Label", font=("Helvetica", 12, "bold"))
+        for stat, color in BAR_COLORS.items():
+            style.configure(f"{stat}.Horizontal.TProgressbar",
+                            background=color, troughcolor="#2b2f45",
+                            bordercolor="#2b2f45", lightcolor=color, darkcolor=color)
+
+    # ---------------- Part 0: the space map ----------------
+
+    # Draw the stars and one planet per game planet; planets can be clicked to travel
+    def _build_map(self):
+        self.map = tk.Canvas(self.root, height=190, bg=SPACE, highlightthickness=0)
+        self.map.pack(fill="x", padx=10, pady=(10, 0))
+        self.map.bind("<Configure>", lambda event: self.draw_map())
+
+    # Redraw the whole map (called when the window is resized and after every action)
+    def draw_map(self):
+        canvas = self.map
+        canvas.delete("all")
+        width = max(canvas.winfo_width(), 600)
+        height = 190
+
+        # Stars: a fixed seed puts them in the same places every time
+        stars = random.Random(7)
+        for _ in range(90):
+            x, y, size = stars.randint(0, width), stars.randint(0, height), stars.choice([1, 1, 2])
+            canvas.create_oval(x, y, x + size, y + size, fill=STAR, outline="")
+
+        # Planets spread evenly across the map, bobbing up and down a little
+        planets = self.game.planets
+        gap = width / (len(planets) + 1)
+        current = self.game.ship.location
+        visited = self.game.ship.planets_visited
+
+        for i, planet in enumerate(planets):
+            x = gap * (i + 1)
+            y = 85 if i % 2 == 0 else 105
+            r = 26
+            color, shine = PLANET_COLORS.get(planet.name, DEFAULT_PLANET_COLOR)
+            tag = f"planet{i}"
+
+            # A glowing ring around the planet the ship is on
+            if planet is current:
+                canvas.create_oval(x - r - 9, y - r - 9, x + r + 9, y + r + 9,
+                                   outline="#ffd166", width=3, dash=(4, 3), tags=tag)
+
+            # The planet itself, with a small shine to make it look round
+            canvas.create_oval(x - r, y - r, x + r, y + r, fill=color, outline="", tags=tag)
+            canvas.create_oval(x - r * 0.6, y - r * 0.65, x - r * 0.05, y - r * 0.15,
+                               fill=shine, outline="", tags=tag)
+
+            # Name underneath; a tick for visited planets
+            label = planet.name + ("  ✓" if planet.name in visited else "")
+            canvas.create_text(x, y + r + 16, text=label, fill=TEXT,
+                               font=("Helvetica", 11, "bold"), tags=tag)
+            canvas.create_text(x, y + r + 31, text=f"{planet.travel_cost} fuel",
+                               fill="#9aa3c7", font=("Helvetica", 9), tags=tag)
+
+            # The ship: a small rocket above the current planet
+            if planet is current:
+                top = y - r - 42   # high enough to clear the gold ring
+                canvas.create_polygon(x, top, x - 9, top + 18, x + 9, top + 18,
+                                      fill="#f1faee", outline="")
+                canvas.create_polygon(x - 5, top + 18, x + 5, top + 18, x, top + 26,
+                                      fill="#f4a261", outline="")
+
+            # Clicking a planet flies there; the hand cursor shows it can be clicked
+            canvas.tag_bind(tag, "<Button-1>", lambda event, p=planet: self.fly_to(p))
+            canvas.tag_bind(tag, "<Enter>", lambda event: canvas.config(cursor="hand2"))
+            canvas.tag_bind(tag, "<Leave>", lambda event: canvas.config(cursor=""))
+
+    # Fly to a planet clicked on the map (unless the game is over or the ship is there)
+    def fly_to(self, planet):
+        if self.game.check_game_over() is not None:
+            return
+        if planet is self.game.ship.location:
+            self.log([f"You are already on {planet.name}."])
+            return
+        self.run_action(self.game.travel, planet.name)
 
     # ---------------- Part 1: the status panel ----------------
 
@@ -56,7 +174,8 @@ class GameWindow:
         for row, stat in enumerate(["fuel", "energy", "hull"], start=1):
             ttk.Label(frame, text=stat.capitalize(), width=8).grid(row=row, column=0, sticky="w")
 
-            bar = ttk.Progressbar(frame, length=300, mode="determinate")
+            bar = ttk.Progressbar(frame, length=300, mode="determinate",
+                                  style=f"{stat}.Horizontal.TProgressbar")
             bar.grid(row=row, column=1, sticky="we", padx=5, pady=2)
             self.bars[stat] = bar
 
@@ -88,6 +207,9 @@ class GameWindow:
 
         cargo = ", ".join(f"{qty} {item}" for item, qty in s["cargo"].items()) or "empty"
         self.cargo_label.config(text=f"Cargo ({s['cargo_used']}/{s['cargo_capacity']}): {cargo}")
+
+        # Move the ship and update the ticks on the map
+        self.draw_map()
 
     # ---------------- Part 2: the action buttons ----------------
 
@@ -125,7 +247,14 @@ class GameWindow:
         frame = ttk.LabelFrame(self.root, text="Log", padding=5)
         frame.pack(fill="both", expand=True, padx=10, pady=(5, 10))
 
-        self.log_box = tk.Text(frame, height=12, wrap="word", state="disabled")
+        self.log_box = tk.Text(frame, height=10, wrap="word", state="disabled",
+                               bg=SPACE, fg=TEXT, insertbackground=TEXT,
+                               font=("Menlo", 12), padx=8, pady=6, relief="flat")
+
+        # Colours for good news, bad news and normal messages
+        self.log_box.tag_config("good", foreground="#06d6a0")
+        self.log_box.tag_config("bad", foreground="#ff6b6b")
+        self.log_box.tag_config("normal", foreground=TEXT)
         scrollbar = ttk.Scrollbar(frame, command=self.log_box.yview)
         self.log_box.config(yscrollcommand=scrollbar.set)
 
@@ -137,10 +266,19 @@ class GameWindow:
         # The box is read-only, so unlock it briefly to add the lines
         self.log_box.config(state="normal")
         for message in messages:
-            self.log_box.insert("end", f"> {message}\n")
+            self.log_box.insert("end", f"> {message}\n", self.message_color(message))
         self.log_box.insert("end", "\n")
         self.log_box.config(state="disabled")
         self.log_box.see("end")
+
+    # Pick a colour tag for a message from the words in it
+    def message_color(self, message):
+        text = message.lower()
+        if any(word in text for word in GOOD_WORDS):
+            return "good"
+        if any(word in text for word in BAD_WORDS):
+            return "bad"
+        return "normal"
 
     # ---------------- Pop-up list for choosing one option ----------------
 
