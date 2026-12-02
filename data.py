@@ -1,5 +1,5 @@
 
-"""Define and validate shared game configuration data."""
+"""Define shared configuration data for the space exploration game."""
 
 
 # Gameplay settings.
@@ -129,71 +129,3 @@ MISSIONS = [
         "reward": 120
     }
 ]
-
-
-def validate_data():
-    """Return True if the shared game configuration passes validation."""
-
-    planet_names = []
-
-    # Validate planetary data.
-    for planet in PLANETS:
-
-        if planet["name"] in planet_names:
-            return False
-
-        planet_names.append(planet["name"])
-
-        if planet["travel_cost"] < 0:
-            return False
-
-        if not 0 <= planet["hazard_level"] <= 1:
-            return False
-
-        if planet["hazard"] is not None:
-            if planet["hazard"] not in HAZARDS:
-                return False
-
-        for resource, amount in planet["resources"].items():
-
-            if resource not in RESOURCES:
-                return False
-
-            if type(amount) is not int or amount < 0:
-                return False
-
-    # Validate mission data.
-    mission_ids = []
-
-    for mission in MISSIONS:
-
-        if mission["id"] in mission_ids:
-            return False
-
-        mission_ids.append(mission["id"])
-
-        if mission["reward"] <= 0:
-            return False
-
-        if mission["type"] not in [
-            "delivery", "collect", "visit", "survive"
-        ]:
-            return False
-
-        if mission["type"] in [
-            "delivery", "collect", "survive"
-        ]:
-            if mission.get("amount", 0) <= 0:
-                return False
-
-        if mission["type"] in ["delivery", "collect"]:
-
-            if mission.get("resource") not in RESOURCES:
-                return False
-
-        if mission["type"] == "delivery":
-
-            if mission.get("destination") not in planet_names:
-                return False
-
-    return True
