@@ -1,26 +1,29 @@
-# main.py - starts the game and runs it in the console (terminal).
-# ConsoleApp is the only place that prints or reads input; all game rules live in Game
-# which returns messages for ConsoleApp to show.
+"""Start the console (terminal) version of the game.
+
+ConsoleApp decides what to ask and which Game method to call; ui.py does all the
+printing and reading, and Game holds all the rules.
+
+Run: python main.py            (normal game)
+     python main.py --seed 42  (repeatable hazards and events, for the demo)
+"""
 
 import argparse
 
 import ui
 from game import Game
 
-BAR_WIDTH = 20   # characters in a stat bar
-
 
 class ConsoleApp:
-    #connects the text screens in ui.py to the Game
+    """Connects the text screens in ui.py to the Game."""
 
-    # Keep a reference to the game being played
     def __init__(self, game):
+        """Keep a reference to the game being played."""
         self.game = game
 
     # Main loop
 
-    # Play turns until the game is won, lost or the player quits
     def run(self):
+        """Play turns until the game is won, lost or the player quits."""
         ui.show_title()
         while (result := self.game.check_game_over()) is None:
 
@@ -38,8 +41,8 @@ class ConsoleApp:
             self.show_messages(handler())
         ui.show_ending(result == "win", self.game.ship)
 
-    # The actions for this turn as (label, handler); the station only appears at home
     def available_actions(self):
+        """The actions for this turn as (label, handler); the station only appears at home."""
         actions = [
             ("Travel", self.travel_menu),
             ("Explore planet", self.game.explore),
@@ -54,23 +57,23 @@ class ConsoleApp:
         ]
         return actions
 
-    # Show each message from the game, then wait so the player can read them
     def show_messages(self, messages):
+        """Show each message from the game, then wait so the player can read them."""
         for message in messages:
             ui.show_message(message)
         ui.pause()
 
     # ---------------- Menus (each returns a list of messages) ----------------
 
-    # Choose a destination with ui.choose_planet; None means the player stayed
     def travel_menu(self):
+        """Choose a destination with ui.choose_planet; None means the player stayed."""
         planet = ui.choose_planet(self.game.planets, self.game.ship.location.name)
         if planet is None:
             return ["You stay where you are."]
         return self.game.travel(planet.name)
 
-    # Choose a resource, then an amount that fits both the planet's stock and the hold
     def mine_menu(self):
+        """Choose a resource, then an amount that fits both the planet's stock and the hold."""
         resources = list(self.game.ship.location.available_resources().items())
         if not resources:
             return ["There is nothing to mine here."]
@@ -85,27 +88,28 @@ class ConsoleApp:
         amount = ui.ask_number(f"How much {item}?", 1, most)
         return self.game.mine(item, amount)
 
-    # Choose a station service
     def station_menu(self):
+        """Choose a station service."""
         choice = ui.show_menu(["Refuel (also recharges energy)", "Repair hull", "Cancel"])
         if choice == 3:
             return ["You leave the station."]
         return self.game.use_station("refuel" if choice == 1 else "repair")
 
-    # List every mission with its status
     def mission_list(self):
+        """List every mission with its status."""
         return [f"[{'x' if m.done else ' '}] {m.name}: {m.description} ({m.reward} credits)"
                 for m in self.game.missions]
 
-     # Summarise exploration progress
     def progress_report(self):
+        """Summarise exploration progress."""
         p = self.game.progress()
         return [f"Planets visited: {p['planets_visited']}/{p['planets_total']}",
                 f"Missions done: {p['missions_done']}/{p['missions_total']}",
                 f"Turns played: {p['turns']}"]
 
-    # Read the optional seed, create the game and start the console app
+
 def main():
+    """Read the optional seed, create the game and start the console app."""
     parser = argparse.ArgumentParser(description="Space exploration game (console version)")
     parser.add_argument("--seed", type=int, help="fixed random seed for a repeatable game")
     args = parser.parse_args()
@@ -114,7 +118,7 @@ def main():
     except (KeyboardInterrupt, EOFError):   # Ctrl+C or closed input ends the game cleanly
         ui.show_message("Game closed.")
 
-        # Run only when started directly (not when imported by tests)
+
+# Run only when started directly (not when imported by tests)
 if __name__ == "__main__":
     main()
-    
