@@ -2,7 +2,7 @@
 """Manage planets, resource mining, and planetary hazards."""
 
 import random
-from data import PLANETS, HAZARDS, MINING_ENERGY_COST
+from config.data import PLANETS, HAZARDS, MINING_ENERGY_COST
 
 
 class Planet:

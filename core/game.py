@@ -8,10 +8,10 @@ its methods.
 
 import random
 
-from ship import Spaceship, SHIP_TYPES
-from planet import load_planets
-from mission import load_missions
-from events import EventSystem
+from core.ship import Spaceship, SHIP_TYPES
+from core.planet import load_planets
+from core.mission import load_missions
+from core.events import EventSystem
 
 # Starting values to rebalance later
 STARTING_CREDITS = 50

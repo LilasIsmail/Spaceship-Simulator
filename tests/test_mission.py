@@ -4,8 +4,8 @@
 import unittest
 from unittest.mock import patch
 
-from mission import Mission, load_missions
-from data import MISSIONS
+from core.mission import Mission, load_missions
+from config.data import MISSIONS
 
 
 class FakeShip:
@@ -104,7 +104,7 @@ class TestMission(unittest.TestCase):
             for name in self.all_planets
         ]
 
-        planet_patch = patch("mission.PLANETS", test_planets)
+        planet_patch = patch("core.mission.PLANETS", test_planets)
         planet_patch.start()
         self.addCleanup(planet_patch.stop)
 
@@ -389,7 +389,7 @@ class TestMissionLoading(unittest.TestCase):
             }
         ]
 
-        with patch("mission.MISSIONS", test_data):
+        with patch("core.mission.MISSIONS", test_data):
 
             first_missions = load_missions()
             second_missions = load_missions()

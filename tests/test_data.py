@@ -2,7 +2,7 @@
 """Test the validity of the shared game configuration data."""
 
 import unittest
-import data
+from config import data
 
 
 class TestPlanetData(unittest.TestCase):

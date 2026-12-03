@@ -7,7 +7,7 @@ import re
 import unittest
 from types import SimpleNamespace
 
-from ship import Spaceship, SHIP_TYPES
+from core.ship import Spaceship, SHIP_TYPES
 
 
 def fake_planet(name, cost):

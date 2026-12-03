@@ -9,7 +9,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
-import ui
+from interface import ui
 
 
 class FakePlanet:

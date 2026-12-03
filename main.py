@@ -9,8 +9,8 @@ Run: python main.py            (normal game)
 
 import argparse
 
-import ui
-from game import Game
+from interface import ui
+from core.game import Game
 
 
 class ConsoleApp:

@@ -1,7 +1,7 @@
 
 """Manage mission requirements, completion, and rewards."""
 
-from data import MISSIONS, PLANETS
+from config.data import MISSIONS, PLANETS
 
 
 class Mission:
