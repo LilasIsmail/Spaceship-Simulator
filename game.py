@@ -8,7 +8,7 @@ its methods.
 
 import random
 
-from ship import Spaceship
+from ship import Spaceship, SHIP_TYPES
 from planet import load_planets
 from mission import load_missions
 from events import EventSystem
@@ -19,6 +19,23 @@ EXPLORE_ENERGY_COST = 5
 FUEL_PRICE = 1     # credits per fuel unit at the home station
 REPAIR_PRICE = 2   # credits per hull point at the home station
 
+# Ship naming rules
+DEFAULT_SHIP_NAME = "Nova"
+MAX_SHIP_NAME_LENGTH = 20
+
+
+def clean_ship_name(name):
+    """Return a tidy ship name: extra spaces removed, at most MAX_SHIP_NAME_LENGTH characters.
+
+    An empty or blank name falls back to DEFAULT_SHIP_NAME, so whatever the player
+    types, the game always gets a usable name.
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"Ship name must be text, got {name!r}")
+    # split() with no argument also removes tabs and line breaks
+    cleaned = " ".join(name.split())[:MAX_SHIP_NAME_LENGTH].rstrip()
+    return cleaned or DEFAULT_SHIP_NAME
+
 
 class Game:
     """One play-through: the ship, planets, missions, turn and event counters.
@@ -28,10 +45,13 @@ class Game:
     (for example, not enough fuel) and information screens do not use a turn.
     """
 
-    def __init__(self, ship_name="Nova", seed=None):
-        """Set up a new game; a fixed seed makes hazards and events repeatable (tests, demo)."""
+    def __init__(self, ship_type="explorer", ship_name=DEFAULT_SHIP_NAME, seed=None):
+        """Set up a new game with the chosen ship type and name.
+
+        A fixed seed makes hazards and events repeatable (tests, demo).
+        """
         self.rng = random.Random(seed)
-        self.ship = Spaceship(ship_name)
+        self.ship = Spaceship(clean_ship_name(ship_name), ship_type)
         self.ship.earn(STARTING_CREDITS)
         self.planets = load_planets()                                     # list: menu order
         self.planets_by_name = {p.name.lower(): p for p in self.planets}  # dict: one-step lookup
@@ -43,6 +63,16 @@ class Game:
         self.ship.dock(self.home)
 
     # ---------------- Information for the front ends ----------------
+
+    @staticmethod
+    def ship_options():
+        """Return the ships the player can choose from, in menu order, for the start screen.
+
+        Each entry has the key to pass to Game(ship_type=...), plus the ship's name,
+        model, colour, description and stats.
+        """
+        return [{**info, "key": key, "stats": dict(info["stats"])}   # copies, so callers cannot change the table
+                for key, info in SHIP_TYPES.items()]
 
     def status(self):
         """Return the ship's stats plus the game counters."""

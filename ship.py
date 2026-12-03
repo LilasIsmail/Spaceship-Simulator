@@ -4,6 +4,9 @@ Only these methods change ship stats, and stats always stay within 0..max.
 Normal game situations (not enough fuel, a full hold) return False; programming
 mistakes (negative or non-whole amounts) raise an error at once, so a bug is
 caught where it happens instead of silently corrupting the ship.
+
+SHIP_TYPES holds the five ships the player can choose from; each type has its
+own model, colour, description and stats.
 """
 
 
@@ -16,22 +19,70 @@ def check_amount(value, minimum=0):
         raise ValueError(f"Amount must be at least {minimum}, got {value}")
 
 
+# The ships the player can choose from, in menu order (stats are starting values to balance)
+SHIP_TYPES = {
+    "explorer": {
+        "name": "Explorer",
+        "model": "EX-1 Pathfinder",
+        "color": "#4cc9f0",
+        "description": "Balanced in every way: a solid choice for a first voyage.",
+        "stats": {"max_fuel": 100, "max_energy": 100, "max_hull": 100, "cargo_capacity": 50},
+    },
+
+    "freighter": {
+        "name": "Freighter",
+        "model": "FR-9 Atlas",
+        "color": "#f4a261",
+        "description": "A huge cargo hold and a tough hull, but a small fuel tank limits its range.",
+        "stats": {"max_fuel": 80, "max_energy": 100, "max_hull": 120, "cargo_capacity": 90},
+    },
+
+    "scout": {
+        "name": "Scout",
+        "model": "SC-3 Swift",
+        "color": "#06d6a0",
+        "description": "The biggest fuel tank for long trips, but a fragile hull and a tiny hold.",
+        "stats": {"max_fuel": 130, "max_energy": 90, "max_hull": 70, "cargo_capacity": 30},
+    },
+
+    "juggernaut": {
+        "name": "Juggernaut",
+        "model": "JG-7 Bastion",
+        "color": "#e63946",
+        "description": "Heavy armour shrugs off hazards and meteors, but low energy limits scanning and mining.",
+        "stats": {"max_fuel": 90, "max_energy": 70, "max_hull": 160, "cargo_capacity": 40},
+    },
+    
+    "prospector": {
+        "name": "Prospector",
+        "model": "PR-5 Drill",
+        "color": "#9b5de5",
+        "description": "Extra energy for scanning and mining and a roomy hold, but light armour.",
+        "stats": {"max_fuel": 90, "max_energy": 150, "max_hull": 80, "cargo_capacity": 70},
+    },
+}
+
+
 class Spaceship:
     """The player's ship: fuel, energy, hull, cargo, credits and location."""
 
-    def __init__(self, name, max_fuel=100, max_energy=100, max_hull=100, cargo_capacity=50):
-        """Create a ship with full stats; the maximums let ship types differ."""
-        for maximum in (max_fuel, max_energy, max_hull, cargo_capacity):
+    def __init__(self, name, ship_type="explorer"):
+        """Create a ship of one of the SHIP_TYPES, with full stats."""
+        if ship_type not in SHIP_TYPES:
+            raise ValueError(f"Unknown ship type {ship_type!r}; choose one of {list(SHIP_TYPES)}")
+        stats = SHIP_TYPES[ship_type]["stats"]
+        for maximum in stats.values():
             check_amount(maximum, minimum=1)
         self.name = name
-        self.max_fuel = max_fuel
-        self.max_energy = max_energy
-        self.max_hull = max_hull
-        self.cargo_capacity = cargo_capacity
+        self.ship_type = ship_type    # key into SHIP_TYPES
+        self.max_fuel = stats["max_fuel"]
+        self.max_energy = stats["max_energy"]
+        self.max_hull = stats["max_hull"]
+        self.cargo_capacity = stats["cargo_capacity"]
 
-        self.fuel = max_fuel
-        self.energy = max_energy
-        self.hull = max_hull
+        self.fuel = self.max_fuel
+        self.energy = self.max_energy
+        self.hull = self.max_hull
         self.cargo = {}               # item name -> quantity
         self.cargo_used = 0           # running total, so the hold is never re-added
         self.credits = 0
@@ -160,8 +211,10 @@ class Spaceship:
 
     def status(self):
         """Raw numbers for the front ends (they decide how to display them)."""
+        info = SHIP_TYPES[self.ship_type]
         return {
             "name": self.name,
+            "ship_type": info["name"], "model": info["model"], "color": info["color"],
             "fuel": self.fuel, "max_fuel": self.max_fuel,
             "energy": self.energy, "max_energy": self.max_energy,
             "hull": self.hull, "max_hull": self.max_hull,
