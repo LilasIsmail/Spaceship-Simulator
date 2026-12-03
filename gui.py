@@ -3,7 +3,14 @@ Like the console version, this file only shows things and reacts to clicks.
 All game rules live in Game (game.py): each button calls one Game method,
 and the Game returns a list of messages for the window to show.
 
+When it opens, a start screen lets the player name their ship and choose one of
+the ship types; the Restart button brings that screen back for a new game.
+
+Run: python3 gui.py            (normal game)
+     python3 gui.py --seed 42  (repeatable hazards and events, for the demo)
+
 Game methods used here:
+  Game.ship_options()         the ship types for the start screen
   game.status()               ship stats plus turn and location
   game.destinations()         planets to fly to, with cost and affordable
   game.travel(planet_name)    list of messages
@@ -15,11 +22,12 @@ Game methods used here:
   game.check_game_over()      "win", "lose" or None
 """
 
+import argparse
 import random
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
-from game import Game
+from game import Game, DEFAULT_SHIP_NAME, MAX_SHIP_NAME_LENGTH
 
 # ---------------- Colours ----------------
 
@@ -47,43 +55,170 @@ BAD_WORDS = ("damage", "lose", "lost", "leak", "not enough", "game over",
              "hazard", "could not", "no station", "nothing")
 
 
+def setup_style(root):
+    """Use the "clam" theme, which allows coloured bars, and make one bar style per stat."""
+    style = ttk.Style(root)
+    style.theme_use("clam")
+
+    # Match the window background to the panels, and indent the panel titles
+    root.configure(bg=style.lookup("TFrame", "background"))
+    style.configure("TLabelframe", labelmargins=(10, 2, 10, 2))
+    style.configure("TLabelframe.Label", font=("Helvetica", 12, "bold"))
+    for stat, color in BAR_COLORS.items():
+        style.configure(f"{stat}.Horizontal.TProgressbar",
+                        background=color, troughcolor="#2b2f45",
+                        bordercolor="#2b2f45", lightcolor=color, darkcolor=color)
+
+
+class ShipSetup:
+    """The start screen: name the ship and choose a ship type, then launch."""
+
+    def __init__(self, root, on_launch, on_cancel, cancel_text="Quit"):
+        """Open the start screen; on_launch(ship_type, ship_name) runs when the player launches."""
+        self.on_launch = on_launch
+        self.on_cancel = on_cancel
+
+        self.top = tk.Toplevel(root)
+        self.top.title("New voyage")
+        self.top.configure(bg=ttk.Style(root).lookup("TFrame", "background"))
+        self.top.resizable(False, False)
+        if root.winfo_viewable():         # during a restart, keep it on top of the game
+            self.top.transient(root)
+        self.top.protocol("WM_DELETE_WINDOW", self.cancel)   # the red close button = cancel
+
+        body = ttk.Frame(self.top, padding=20)
+        body.pack(fill="both", expand=True)
+
+        self._build_name(body)
+        self._build_ship_choice(body)
+
+        # Launch and cancel buttons; Enter launches and Escape cancels
+        buttons = ttk.Frame(body)
+        buttons.pack(fill="x", pady=(16, 0))
+        ttk.Button(buttons, text="Launch", command=self.launch).pack(side="right")
+        ttk.Button(buttons, text=cancel_text, command=self.cancel).pack(side="right", padx=8)
+        self.top.bind("<Return>", lambda event: self.launch())
+        self.top.bind("<Escape>", lambda event: self.cancel())
+
+        self.top.grab_set()               # block the game window until a choice is made
+        self.name_entry.focus_set()
+
+    def _build_name(self, parent):
+        """Create the ship name box, filled in with the default name."""
+        ttk.Label(parent, text="Name your ship", font=("Helvetica", 14, "bold")).pack(anchor="w")
+
+        self.name_var = tk.StringVar(value=DEFAULT_SHIP_NAME)
+
+        # Refuse typing beyond the game's maximum name length
+        fits = parent.register(lambda text: len(text) <= MAX_SHIP_NAME_LENGTH)
+        self.name_entry = ttk.Entry(parent, textvariable=self.name_var, width=32,
+                                    validate="key", validatecommand=(fits, "%P"))
+        self.name_entry.pack(anchor="w", pady=(4, 2))
+        self.name_entry.select_range(0, "end")   # typing replaces the default name
+
+        ttk.Label(parent, foreground="#666",
+                  text=f"Up to {MAX_SHIP_NAME_LENGTH} characters. "
+                       f"Leave it blank to fly as {DEFAULT_SHIP_NAME}.").pack(anchor="w")
+
+    def _build_ship_choice(self, parent):
+        """Create one row per ship type: a coloured rocket, its name, description and stats."""
+        ttk.Label(parent, text="Choose your ship",
+                  font=("Helvetica", 14, "bold")).pack(anchor="w", pady=(16, 4))
+
+        options = Game.ship_options()
+        self.type_var = tk.StringVar(value=options[0]["key"])
+
+        for option in options:
+            row = ttk.Frame(parent, padding=(0, 6))
+            row.pack(fill="x")
+
+            # A small rocket in the ship's own colour
+            icon = tk.Canvas(row, width=36, height=40, bg=SPACE, highlightthickness=0)
+            icon.create_polygon(18, 6, 9, 26, 27, 26, fill=option["color"], outline="")
+            icon.create_polygon(13, 26, 23, 26, 18, 34, fill="#f4a261", outline="")
+            icon.grid(row=0, column=0, rowspan=3, padx=(0, 10), sticky="n")
+
+            ttk.Radiobutton(row, text=f"{option['name']}  ·  {option['model']}",
+                            variable=self.type_var, value=option["key"]).grid(
+                row=0, column=1, sticky="w")
+
+            details = ttk.Label(row, text=option["description"], wraplength=420, foreground="#444")
+            details.grid(row=1, column=1, sticky="w")
+
+            stats = option["stats"]
+            numbers = ttk.Label(row, foreground="#666",
+                                text=f"Fuel {stats['max_fuel']}  ·  Energy {stats['max_energy']}  ·  "
+                                     f"Hull {stats['max_hull']}  ·  Cargo {stats['cargo_capacity']}")
+            numbers.grid(row=2, column=1, sticky="w")
+
+            # Clicking anywhere on the row picks that ship, not only the round button
+            for widget in (row, icon, details, numbers):
+                widget.bind("<Button-1>", lambda event, key=option["key"]: self.type_var.set(key))
+
+    def launch(self):
+        """Close the start screen and start a game with the chosen name and ship."""
+        ship_type, ship_name = self.type_var.get(), self.name_var.get()
+        self.top.destroy()
+        self.on_launch(ship_type, ship_name)
+
+    def cancel(self):
+        """Close the start screen without starting a game."""
+        self.top.destroy()
+        self.on_cancel()
+
+
 class GameWindow:
     """The main window: status at the top, buttons in the middle, message log at the bottom."""
 
-    def __init__(self, root, game):
+    def __init__(self, root, game, seed=None):
         """Build the three parts of the window and show the starting state."""
         self.root = root
         self.game = game
+        self.seed = seed              # reused when the player restarts
 
         root.title("Space Exploration Simulator")
         root.minsize(640, 640)
 
-        self._setup_style()
+        setup_style(root)
         self._build_map()
         self._build_status()
         self._build_buttons()
         self._build_log()
 
+        self.start_new_game(game)
+
+    # ---------------- Starting and restarting ----------------
+
+    def start_new_game(self, game):
+        """Switch the window to a new game: clear the log, turn the buttons back on and redraw."""
+        self.game = game
+
+        self.log_box.config(state="normal")
+        self.log_box.delete("1.0", "end")
+        self.log_box.config(state="disabled")
+
+        for button in self.buttons.values():
+            button.config(state="normal")
+
         self.refresh()
-        self.log([f"Welcome aboard the {game.ship.name}! "
+        s = game.status()
+        self.log([f"Welcome aboard the {s['name']}, your {s['ship_type']} ({s['model']})! "
                   "Complete every mission without losing your ship.",
                   "Tip: click a planet on the map to fly there."])
 
-    # ---------------- Look and feel ----------------
+    def on_restart(self):
+        """Ask before throwing away a game in progress, then show the start screen again."""
+        if self.game.check_game_over() is None:
+            if not messagebox.askyesno("Restart",
+                                       "Start a new voyage? Your current progress will be lost."):
+                return
 
-    def _setup_style(self):
-        """Use the "clam" theme, which allows coloured bars, and make one bar style per stat."""
-        style = ttk.Style(self.root)
-        style.theme_use("clam")
-
-        # Match the window background to the panels, and indent the panel titles
-        self.root.configure(bg=style.lookup("TFrame", "background"))
-        style.configure("TLabelframe", labelmargins=(10, 2, 10, 2))
-        style.configure("TLabelframe.Label", font=("Helvetica", 12, "bold"))
-        for stat, color in BAR_COLORS.items():
-            style.configure(f"{stat}.Horizontal.TProgressbar",
-                            background=color, troughcolor="#2b2f45",
-                            bordercolor="#2b2f45", lightcolor=color, darkcolor=color)
+        # Cancelling the start screen during a restart just goes back to the current game
+        ShipSetup(self.root,
+                  on_launch=lambda ship_type, ship_name: self.start_new_game(
+                      Game(ship_type=ship_type, ship_name=ship_name, seed=self.seed)),
+                  on_cancel=lambda: None,
+                  cancel_text="Keep playing")
 
     # ---------------- Part 0: the space map ----------------
 
@@ -111,6 +246,7 @@ class GameWindow:
         gap = width / (len(planets) + 1)
         current = self.game.ship.location
         visited = self.game.ship.planets_visited
+        ship_color = self.game.status()["color"]   # the rocket uses the chosen ship's colour
 
         for i, planet in enumerate(planets):
             x = gap * (i + 1)
@@ -140,7 +276,7 @@ class GameWindow:
             if planet is current:
                 top = y - r - 42   # high enough to clear the gold ring
                 canvas.create_polygon(x, top, x - 9, top + 18, x + 9, top + 18,
-                                      fill="#f1faee", outline="")
+                                      fill=ship_color, outline="")
                 canvas.create_polygon(x - 5, top + 18, x + 5, top + 18, x, top + 26,
                                       fill="#f4a261", outline="")
 
@@ -198,7 +334,8 @@ class GameWindow:
         """Read the game's status, update every label and bar, and redraw the map."""
         s = self.game.status()
 
-        self.title_label.config(text=f"{s['name']}  ·  {s['location']}  ·  Turn {s['turn']}")
+        self.title_label.config(text=f"{s['name']} ({s['ship_type']})  ·  {s['location']}  ·  "
+                                     f"Turn {s['turn']}")
 
         for stat in ["fuel", "energy", "hull"]:
             self.bars[stat].config(maximum=s["max_" + stat], value=s[stat])
@@ -226,6 +363,7 @@ class GameWindow:
             ("Station", self.on_station),
             ("Missions", self.on_missions),
             ("Progress", self.on_progress),
+            ("Restart", self.on_restart),
         ]
 
         self.buttons = {}
@@ -386,9 +524,10 @@ class GameWindow:
         if result is None:
             return
 
-        # Grey out every action so the finished game cannot continue
-        for button in self.buttons.values():
-            button.config(state="disabled")
+        # Grey out every action so the finished game cannot continue; Restart stays on
+        for text, button in self.buttons.items():
+            if text != "Restart":
+                button.config(state="disabled")
 
         if result == "win":
             self.log(["Every mission is complete. You win!"])
@@ -397,15 +536,33 @@ class GameWindow:
             self.log(["Your journey ends here. Game over."])
             messagebox.showinfo("Game over", "Your ship can't go on. Better luck next time!")
         self.on_progress()
+        self.log(["Press Restart to start a new voyage."])
 
 
 def run_gui(seed=None):
-    """Open the window for a new game and run until it is closed."""
+    """Show the start screen, then open the game window and run until it is closed."""
     root = tk.Tk()
-    GameWindow(root, Game(seed=seed))
+    root.title("Space Exploration Simulator")
+    setup_style(root)
+    root.withdraw()                   # hide the empty game window behind the start screen
+
+    def launch(ship_type, ship_name):
+        """Build the game window for the chosen ship and show it."""
+        GameWindow(root, Game(ship_type=ship_type, ship_name=ship_name, seed=seed), seed=seed)
+        root.deiconify()
+
+    # Quitting the very first start screen closes the program
+    ShipSetup(root, on_launch=launch, on_cancel=root.destroy, cancel_text="Quit")
     root.mainloop()
+
+
+def main():
+    """Read the optional seed and start the window version."""
+    parser = argparse.ArgumentParser(description="Space exploration game (window version)")
+    parser.add_argument("--seed", type=int, help="fixed random seed for a repeatable game")
+    run_gui(parser.parse_args().seed)
 
 
 # Run only when started directly: python3 gui.py
 if __name__ == "__main__":
-    run_gui()
+    main()
