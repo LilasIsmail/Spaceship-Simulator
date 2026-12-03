@@ -8,8 +8,8 @@ Run all tests from the project folder: python -m unittest discover tests
 
 import unittest
 
-from game import Game, clean_ship_name, DEFAULT_SHIP_NAME, MAX_SHIP_NAME_LENGTH
-from ship import SHIP_TYPES
+from core.game import Game, clean_ship_name, DEFAULT_SHIP_NAME, MAX_SHIP_NAME_LENGTH
+from core.ship import SHIP_TYPES
 
 
 class TestGame(unittest.TestCase):

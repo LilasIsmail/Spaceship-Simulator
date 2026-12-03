@@ -24,7 +24,8 @@ Download the project, open a terminal in the project folder and run one of these
 
 | Version | Command |
 |---|---|
-| Window (buttons) | `python3 gui.py` |
+| Window (buttons) | `python3 -m interface.gui` |
+| Window, with a fixed random seed | `python3 -m interface.gui --seed 42` |
 | Text (terminal) | `python3 main.py` |
 | Text, with a fixed random seed | `python3 main.py --seed 42` |
 
@@ -68,19 +69,27 @@ Complete all four missions. Each one completes automatically as soon as its goal
 ## Project structure
 
 ```
-main.py       Starts the text version (ConsoleApp)
-gui.py        The window version (Tkinter)
-ui.py         Text screens: status, menus and safe number input
-game.py       The Game class: turn logic, actions, win and lose checks
-ship.py       The Spaceship class: fuel, energy, hull, cargo and credits
-planet.py     The Planet class: mining and hazards
-mission.py    The Mission class: goals, completion and rewards
-events.py     Random events during trips
-data.py       Shared game data: planets, missions, resources and hazards
-tests/        Unit tests for each logic file
+Spaceship-Simulator/
+├── main.py           Starts the text version (ConsoleApp)
+├── core/             The game logic
+│   ├── game.py       The Game class: turn logic, actions, win and lose checks
+│   ├── ship.py       The Spaceship class and the five ship types
+│   ├── planet.py     The Planet class: mining and hazards
+│   ├── mission.py    The Mission class: goals, completion and rewards
+│   └── events.py     Random events during trips
+├── config/
+│   └── data.py       Shared game data: planets, missions, resources and hazards
+├── interface/        What the player sees
+│   ├── ui.py         Text screens: status, menus and safe number input
+│   └── gui.py        The window version (Tkinter)
+├── tests/            Unit tests for every file
+├── demos/
+│   └── demo_ui.py    Try the text screens on their own: python3 -m demos.demo_ui
+├── .gitignore
+└── README.md
 ```
 
-The files are arranged in layers: the front ends (`main.py`, `gui.py`, `ui.py`) talk to the player and call `game.py`. The game calls the logic files (`ship.py`, `planet.py`, `mission.py`, `events.py`), which read their data from `data.py`. Only the front ends print or read input; every other file returns values and messages.
+The folders are arranged in layers: the front ends (`main.py` and the `interface/` folder) talk to the player and call `core/game.py`. The game calls the other logic files in `core/`, which read their data from `config/data.py`. Only the front ends print or read input; every other file returns values and messages.
 
 ## Running the tests
 
@@ -94,8 +103,8 @@ python3 -m unittest discover tests
 
 | Member | Role | Files |
 |---|---|---|
-| Lilas Ismail | World and missions | `planet.py`, `mission.py`, `data.py` and their tests |
-| Sara Hilal | Ship, game flow and events | `ship.py`, `game.py`, `events.py`, `main.py` and their tests |
-| Gadag Albotti | User interface | `gui.py`, `ui.py`, `README.md` |
+| Lilas Ismail | World and missions | `core/planet.py`, `core/mission.py`, `config/data.py` and their tests |
+| Sara Hilal | Ship, game flow and events | `core/ship.py`, `core/game.py`, `core/events.py`, `main.py` and their tests |
+| Gadag Albotti | User interface | `interface/gui.py`, `interface/ui.py`, `demos/demo_ui.py`, `README.md` |
 
 Mentor: Rumeysa

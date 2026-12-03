@@ -5,8 +5,8 @@ import unittest
 import random
 from unittest.mock import patch
 
-from planet import Planet, load_planets
-from data import PLANETS
+from core.planet import Planet, load_planets
+from config.data import PLANETS
 
 
 class FakeShip:
@@ -94,11 +94,11 @@ class TestPlanet(unittest.TestCase):
             }
         }
 
-        hazard_patch = patch("planet.HAZARDS", test_hazards)
+        hazard_patch = patch("core.planet.HAZARDS", test_hazards)
         hazard_patch.start()
         self.addCleanup(hazard_patch.stop)
 
-        energy_patch = patch("planet.MINING_ENERGY_COST", 5)
+        energy_patch = patch("core.planet.MINING_ENERGY_COST", 5)
         energy_patch.start()
         self.addCleanup(energy_patch.stop)
 
@@ -312,7 +312,7 @@ class TestPlanetLoading(unittest.TestCase):
             }
         ]
 
-        with patch("planet.PLANETS", test_data):
+        with patch("core.planet.PLANETS", test_data):
 
             first_planets = load_planets()
             second_planets = load_planets()

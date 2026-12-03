@@ -6,9 +6,9 @@ Run all tests from the project folder: python -m unittest discover tests
 import random
 import unittest
 
-from data import RESOURCES
-from events import EventSystem, RandomEvent, DEFAULT_EVENTS, SALVAGE, EVENT_CHANCE
-from ship import Spaceship
+from config.data import RESOURCES
+from core.events import EventSystem, RandomEvent, DEFAULT_EVENTS, SALVAGE, EVENT_CHANCE
+from core.ship import Spaceship
 
 
 class TestEvents(unittest.TestCase):

@@ -1,11 +1,11 @@
-"""Try the text screens from ui.py on their own: python3 demo_ui.py
+"""Try the text screens from ui.py on their own: python3 -m demos.demo_ui
 
 Uses the real Spaceship and small stand-in planets, so it runs without
 planet.py or game.py.
 """
 
-from ship import Spaceship
-import ui
+from core.ship import Spaceship
+from interface import ui
 
 
 class FakePlanet:

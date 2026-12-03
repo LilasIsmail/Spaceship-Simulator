@@ -6,8 +6,9 @@ and the Game returns a list of messages for the window to show.
 When it opens, a start screen lets the player name their ship and choose one of
 the ship types; the Restart button brings that screen back for a new game.
 
-Run: python3 gui.py            (normal game)
-     python3 gui.py --seed 42  (repeatable hazards and events, for the demo)
+Run from the project folder:
+     python3 -m interface.gui            (normal game)
+     python3 -m interface.gui --seed 42  (repeatable hazards and events, for the demo)
 
 Game methods used here:
   Game.ship_options()         the ship types for the start screen
@@ -27,7 +28,7 @@ import random
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
-from game import (Game, DEFAULT_SHIP_NAME, MAX_SHIP_NAME_LENGTH,
+from core.game import (Game, DEFAULT_SHIP_NAME, MAX_SHIP_NAME_LENGTH,
                   EXPLORE_ENERGY_COST, FUEL_PRICE, REPAIR_PRICE)
 
 # ---------------- Colours ----------------
@@ -627,6 +628,6 @@ def main():
     run_gui(parser.parse_args().seed)
 
 
-# Run only when started directly: python3 gui.py
+# Run only when started directly: python3 -m interface.gui
 if __name__ == "__main__":
     main()
