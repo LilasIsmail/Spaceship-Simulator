@@ -3,10 +3,11 @@
 Run all tests from the project folder: python -m unittest discover tests
 """
 
+import re
 import unittest
 from types import SimpleNamespace
 
-from ship import Spaceship
+from ship import Spaceship, SHIP_TYPES
 
 
 def fake_planet(name, cost):
@@ -96,18 +97,60 @@ class TestSpaceship(unittest.TestCase):
             with self.assertRaises(ValueError):
                 method("water", 0)
 
-    def test_bad_maximums_rejected(self):
-        """A ship cannot be created with impossible maximums."""
+    def test_unknown_ship_type_rejected(self):
+        """A ship type that is not in SHIP_TYPES raises an error."""
         with self.assertRaises(ValueError):
-            Spaceship("Bad", max_fuel=-5)
-        with self.assertRaises(ValueError):
-            Spaceship("Bad", cargo_capacity=0)
+            Spaceship("Bad", ship_type="submarine")
 
     def test_status_copy(self):
         """Status() returns a copy of the cargo, so callers cannot change the hold."""
         self.ship.add_cargo("water", 5)
         self.ship.status()["cargo"]["water"] = 999
         self.assertEqual(self.ship.cargo["water"], 5)
+
+
+
+class TestShipTypes(unittest.TestCase):
+    """The five ship types and the ships built from them."""
+
+    def test_five_types_with_every_field(self):
+        """There are five types, each with a name, model, colour, description and four positive stats."""
+        self.assertEqual(len(SHIP_TYPES), 5)
+        for key, info in SHIP_TYPES.items():
+            with self.subTest(ship=key):
+                self.assertEqual(set(info), {"name", "model", "color", "description", "stats"})
+                self.assertRegex(info["color"], re.compile(r"^#[0-9a-f]{6}$", re.IGNORECASE))
+                self.assertTrue(info["description"].strip())
+                self.assertEqual(set(info["stats"]),
+                                 {"max_fuel", "max_energy", "max_hull", "cargo_capacity"})
+                for value in info["stats"].values():
+                    self.assertIs(type(value), int)
+                    self.assertGreater(value, 0)
+
+    def test_types_are_all_different(self):
+        """No two types share a name, model, colour, description or set of stats."""
+        for field in ("name", "model", "color", "description"):
+            values = [info[field] for info in SHIP_TYPES.values()]
+            self.assertEqual(len(values), len(set(values)), field)
+        stats = [tuple(sorted(info["stats"].items())) for info in SHIP_TYPES.values()]
+        self.assertEqual(len(stats), len(set(stats)))
+
+    def test_ship_uses_its_type(self):
+        """A new ship starts full, with its type's maximums, and reports its type in status()."""
+        for key, info in SHIP_TYPES.items():
+            with self.subTest(ship=key):
+                ship = Spaceship("Test", key)
+                status = ship.status()
+                for stat, maximum in info["stats"].items():
+                    self.assertEqual(getattr(ship, stat), maximum)
+                self.assertEqual((ship.fuel, ship.energy, ship.hull),
+                                 (ship.max_fuel, ship.max_energy, ship.max_hull))
+                self.assertEqual((status["ship_type"], status["model"], status["color"]),
+                                 (info["name"], info["model"], info["color"]))
+
+    def test_default_type_is_explorer(self):
+        """Without a type, a ship is an Explorer."""
+        self.assertEqual(Spaceship("Test").ship_type, "explorer")
 
 
 if __name__ == "__main__":

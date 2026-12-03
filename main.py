@@ -24,7 +24,6 @@ class ConsoleApp:
 
     def run(self):
         """Play turns until the game is won, lost or the player quits."""
-        ui.show_title()
         while (result := self.game.check_game_over()) is None:
 
             ui.show_status(self.game.ship, self.game.ship.location.name)
@@ -108,13 +107,22 @@ class ConsoleApp:
                 f"Turns played: {p['turns']}"]
 
 
+def choose_ship():
+    """Show the ship types with what makes each one unique, and return the chosen key."""
+    options = Game.ship_options()
+    ui.show_message("Choose your ship:")
+    labels = [f"{o['name']} ({o['model']}) - {o['description']}" for o in options]
+    return options[ui.show_menu(labels) - 1]["key"]
+
+
 def main():
-    """Read the optional seed, create the game and start the console app."""
+    """Read the optional seed, let the player choose a ship, then start the console app."""
     parser = argparse.ArgumentParser(description="Space exploration game (console version)")
     parser.add_argument("--seed", type=int, help="fixed random seed for a repeatable game")
     args = parser.parse_args()
     try:
-        ConsoleApp(Game(seed=args.seed)).run()
+        ui.show_title()
+        ConsoleApp(Game(ship_type=choose_ship(), seed=args.seed)).run()
     except (KeyboardInterrupt, EOFError):   # Ctrl+C or closed input ends the game cleanly
         ui.show_message("Game closed.")
 

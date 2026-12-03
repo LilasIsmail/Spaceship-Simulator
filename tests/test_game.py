@@ -8,7 +8,8 @@ Run all tests from the project folder: python -m unittest discover tests
 
 import unittest
 
-from game import Game
+from game import Game, clean_ship_name, DEFAULT_SHIP_NAME, MAX_SHIP_NAME_LENGTH
+from ship import SHIP_TYPES
 
 
 class TestGame(unittest.TestCase):
@@ -179,6 +180,88 @@ class TestGame(unittest.TestCase):
         self.assertEqual(self.game.max_mine_amount("not_a_resource"), 0)
         self.game.ship.add_cargo("water", self.game.ship.cargo_space_left())   # fill the hold
         self.assertEqual(self.game.max_mine_amount(resource), 0)
+
+
+
+class TestShipChoice(unittest.TestCase):
+    """Choosing a ship type and naming the ship when a game starts."""
+
+    def test_game_uses_chosen_type_and_name(self):
+        """Every ship type can start a game, with its own stats and the given name."""
+        for key, info in SHIP_TYPES.items():
+            with self.subTest(ship=key):
+                game = Game(ship_type=key, ship_name="Comet")
+                status = game.status()
+                self.assertEqual(status["name"], "Comet")
+                self.assertEqual(status["ship_type"], info["name"])
+                self.assertEqual(status["max_fuel"], info["stats"]["max_fuel"])
+                self.assertIsNone(game.check_game_over())
+
+    def test_default_ship(self):
+        """Without a choice, the game starts with an Explorer named DEFAULT_SHIP_NAME."""
+        status = Game().status()
+        self.assertEqual(status["ship_type"], SHIP_TYPES["explorer"]["name"])
+        self.assertEqual(status["name"], DEFAULT_SHIP_NAME)
+
+    def test_unknown_ship_type_rejected(self):
+        """A ship type that does not exist raises an error."""
+        with self.assertRaises(ValueError):
+            Game(ship_type="submarine")
+
+    def test_ship_options(self):
+        """ship_options() lists every type in menu order, with a key Game accepts."""
+        options = Game.ship_options()
+        self.assertEqual([o["key"] for o in options], list(SHIP_TYPES))
+        for option in options:
+            with self.subTest(ship=option["key"]):
+                self.assertEqual(option["name"], SHIP_TYPES[option["key"]]["name"])
+                self.assertTrue(option["description"])
+                Game(ship_type=option["key"])   # every key starts a game
+
+    def test_ship_options_are_copies(self):
+        """Changing the returned options does not change the real ship types."""
+        options = Game.ship_options()
+        options[0]["stats"]["max_fuel"] = 1
+        options[0]["name"] = "Changed"
+        first = next(iter(SHIP_TYPES.values()))
+        self.assertNotEqual(first["stats"]["max_fuel"], 1)
+        self.assertNotEqual(first["name"], "Changed")
+
+
+class TestShipName(unittest.TestCase):
+    """clean_ship_name() always gives the game a usable name."""
+
+    def test_spaces_are_tidied(self):
+        """Spaces at the ends are removed and repeated spaces, tabs or line breaks become one space."""
+        self.assertEqual(clean_ship_name("  Star   Runner \t"), "Star Runner")
+        self.assertEqual(clean_ship_name("Star\nRunner"), "Star Runner")
+
+    def test_blank_names_use_default(self):
+        """An empty or blank name falls back to the default name."""
+        for blank in ("", "   ", "\t\n"):
+            self.assertEqual(clean_ship_name(blank), DEFAULT_SHIP_NAME)
+
+    def test_long_names_are_shortened(self):
+        """Names longer than the limit are cut, without a trailing space."""
+        long_name = "A" * (MAX_SHIP_NAME_LENGTH + 10)
+        self.assertEqual(clean_ship_name(long_name), "A" * MAX_SHIP_NAME_LENGTH)
+        cut_at_space = "B" * (MAX_SHIP_NAME_LENGTH - 1) + " CDE"
+        self.assertEqual(clean_ship_name(cut_at_space), "B" * (MAX_SHIP_NAME_LENGTH - 1))
+
+    def test_normal_names_unchanged(self):
+        """An ordinary name is kept exactly, including letters from any language."""
+        for name in ("Nova", "Falcon 9", "Yıldız", "نجمة"):
+            self.assertEqual(clean_ship_name(name), name)
+
+    def test_non_text_rejected(self):
+        """A name that is not text is a programming mistake and raises an error."""
+        with self.assertRaises(TypeError):
+            clean_ship_name(None)
+
+    def test_game_cleans_the_name(self):
+        """Game applies the same rules to the name it is given."""
+        self.assertEqual(Game(ship_name="   ").status()["name"], DEFAULT_SHIP_NAME)
+        self.assertEqual(Game(ship_name="  Comet  ").status()["name"], "Comet")
 
 
 if __name__ == "__main__":
