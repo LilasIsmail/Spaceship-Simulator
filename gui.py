@@ -27,7 +27,8 @@ import random
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
-from game import Game, DEFAULT_SHIP_NAME, MAX_SHIP_NAME_LENGTH
+from game import (Game, DEFAULT_SHIP_NAME, MAX_SHIP_NAME_LENGTH,
+                  EXPLORE_ENERGY_COST, FUEL_PRICE, REPAIR_PRICE)
 
 # ---------------- Colours ----------------
 
@@ -70,6 +71,66 @@ def setup_style(root):
                         bordercolor="#2b2f45", lightcolor=color, darkcolor=color)
 
 
+def rules_text(game):
+    """Return the how-to-play text, using the real missions, home planet and prices from the game."""
+    lines = [
+        "GOAL",
+        "Complete every mission to win the game.",
+        "",
+        "THE MISSIONS",
+    ]
+    for mission in game.missions:
+        lines.append(f"  \u2022 {mission.description}  (reward: {mission.reward} credits)")
+    lines += [
+        "",
+        "HOW YOU LOSE",
+        "  \u2022 Your hull reaches 0: the ship is destroyed.",
+        "  \u2022 You are stranded: not enough fuel to fly anywhere,",
+        "    and you cannot buy enough at the station.",
+        "",
+        "THE BUTTONS",
+        "  Travel    Fly to another planet (or click a planet on the map). Costs fuel.",
+        f"  Explore   Scan the planet you are on. Costs {EXPLORE_ENERGY_COST} energy.",
+        "  Mine      Collect a resource here into your cargo. Costs energy.",
+        f"  Station   At {game.home.name} only: buy fuel ({FUEL_PRICE} credit each)",
+        f"            or repair the hull ({REPAIR_PRICE} credits per point).",
+        "  Missions  See your missions and which are done.",
+        "  Progress  See how many planets you have visited.",
+        "  Restart   Start a new voyage with a new ship.",
+        "",
+        "TIPS",
+        f"  \u2022 Keep enough fuel to get back to {game.home.name}.",
+        "  \u2022 Hazards and random events can damage your hull, so repair often.",
+        "  \u2022 Mission rewards give you credits to spend at the station.",
+    ]
+    return "\n".join(lines)
+
+
+def show_rules(root, game):
+    """Open a small window that explains how to play, win and lose."""
+    top = tk.Toplevel(root)
+    top.title("How to play")
+    top.configure(bg=SPACE)
+    top.transient(root)
+
+    text = tk.Text(top, width=72, height=30, wrap="word", bg=SPACE, fg=TEXT,
+                   font=("Menlo", 12), padx=16, pady=12, relief="flat", highlightthickness=0)
+    text.insert("1.0", rules_text(game))
+
+    # Colour the section headings gold so the window is easy to scan
+    text.tag_config("heading", foreground="#ffd166", font=("Menlo", 13, "bold"))
+    for heading in ("GOAL", "THE MISSIONS", "HOW YOU LOSE", "THE BUTTONS", "TIPS"):
+        start = text.search(heading, "1.0", "end")
+        if start:
+            text.tag_add("heading", start, f"{start} lineend")
+
+    text.config(state="disabled")      # read-only
+    text.pack(fill="both", expand=True)
+    ttk.Button(top, text="Got it", command=top.destroy).pack(pady=(0, 12))
+    top.bind("<Escape>", lambda event: top.destroy())
+    return top
+
+
 class ShipSetup:
     """The start screen: name the ship and choose a ship type, then launch."""
 
@@ -97,6 +158,8 @@ class ShipSetup:
         buttons.pack(fill="x", pady=(16, 0))
         ttk.Button(buttons, text="Launch", command=self.launch).pack(side="right")
         ttk.Button(buttons, text=cancel_text, command=self.cancel).pack(side="right", padx=8)
+        ttk.Button(buttons, text="How to play",
+                   command=lambda: show_rules(self.top, Game())).pack(side="left")
         self.top.bind("<Return>", lambda event: self.launch())
         self.top.bind("<Escape>", lambda event: self.cancel())
 
@@ -363,6 +426,7 @@ class GameWindow:
             ("Station", self.on_station),
             ("Missions", self.on_missions),
             ("Progress", self.on_progress),
+            ("Rules", lambda: show_rules(self.root, self.game)),
             ("Restart", self.on_restart),
         ]
 
@@ -524,9 +588,9 @@ class GameWindow:
         if result is None:
             return
 
-        # Grey out every action so the finished game cannot continue; Restart stays on
+        # Grey out every action so the finished game cannot continue; Rules and Restart stay on
         for text, button in self.buttons.items():
-            if text != "Restart":
+            if text not in ("Rules", "Restart"):
                 button.config(state="disabled")
 
         if result == "win":
