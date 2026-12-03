@@ -24,8 +24,8 @@ Download the project, open a terminal in the project folder and run one of these
 
 | Version | Command |
 |---|---|
-| Window (buttons) | `python3 -m interface.gui` |
-| Window, with a fixed random seed | `python3 -m interface.gui --seed 42` |
+| Window (buttons) | `python3 interface/gui.py` |
+| Window, with a fixed random seed | `python3 interface/gui.py --seed 42` |
 | Text (terminal) | `python3 main.py` |
 | Text, with a fixed random seed | `python3 main.py --seed 42` |
 
@@ -84,7 +84,7 @@ Spaceship-Simulator/
 │   └── gui.py        The window version (Tkinter)
 ├── tests/            Unit tests for every file
 ├── demos/
-│   └── demo_ui.py    Try the text screens on their own: python3 -m demos.demo_ui
+│   └── demo_ui.py    Try the text screens on their own: python3 demos/demo_ui.py
 ├── .gitignore
 └── README.md
 ```

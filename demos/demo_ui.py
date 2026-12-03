@@ -1,8 +1,16 @@
-"""Try the text screens from ui.py on their own: python3 -m demos.demo_ui
+"""Try the text screens from ui.py on their own: python3 demos/demo_ui.py
 
 Uses the real Spaceship and small stand-in planets, so it runs without
 planet.py or game.py.
 """
+
+import sys
+from pathlib import Path
+
+# Started directly (python3 demos/demo_ui.py or VS Code's Run button): Python then only
+# looks inside this file's folder, so add the project folder to find core/ and config/
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from core.ship import Spaceship
 from interface import ui

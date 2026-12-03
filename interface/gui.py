@@ -7,8 +7,8 @@ When it opens, a start screen lets the player name their ship and choose one of
 the ship types; the Restart button brings that screen back for a new game.
 
 Run from the project folder:
-     python3 -m interface.gui            (normal game)
-     python3 -m interface.gui --seed 42  (repeatable hazards and events, for the demo)
+     python3 interface/gui.py            (normal game)
+     python3 interface/gui.py --seed 42  (repeatable hazards and events, for the demo)
 
 Game methods used here:
   Game.ship_options()         the ship types for the start screen
@@ -23,13 +23,21 @@ Game methods used here:
   game.check_game_over()      "win", "lose" or None
 """
 
+import sys
+from pathlib import Path
+
+# Started directly (python3 interface/gui.py or VS Code's Run button): Python then only
+# looks inside this file's folder, so add the project folder to find core/ and config/
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import argparse
 import random
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 from core.game import (Game, DEFAULT_SHIP_NAME, MAX_SHIP_NAME_LENGTH,
-                  EXPLORE_ENERGY_COST, FUEL_PRICE, REPAIR_PRICE)
+                       EXPLORE_ENERGY_COST, FUEL_PRICE, REPAIR_PRICE)
 
 # ---------------- Colours ----------------
 
@@ -628,6 +636,6 @@ def main():
     run_gui(parser.parse_args().seed)
 
 
-# Run only when started directly: python3 -m interface.gui
+# Run only when started directly: python3 interface/gui.py
 if __name__ == "__main__":
     main()
